@@ -1,0 +1,36 @@
+﻿services:
+  backend:
+    build: ./backend
+    container_name: voting-backend
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+    environment:
+      - DATABASE_URL=mysql+pymysql://root:root123@db:3306/voting_system
+    volumes:
+      - ./backend:/app
+
+  db:
+    image: mysql:5.7
+    container_name: voting-db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: voting_system
+    ports:
+      - "3307:3306"
+    command: --skip-ssl
+    volumes:
+      - db_data:/var/lib/mysql
+
+  frontend:
+    build: ./frontend
+    container_name: voting-frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+volumes:
+  db_data:
