@@ -1,0 +1,61 @@
+from sqlalchemy import Column, Integer, String, Boolean, ForeignKey, Text, TIMESTAMP, func
+from sqlalchemy.orm import relationship
+from app.database import Base
+
+class Voter(Base):
+    __tablename__ = "voters"
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(100), nullable=False)
+    email = Column(String(100), unique=True, index=True, nullable=False)
+    password_hash = Column(String(255), nullable=False)
+    has_voted = Column(Boolean, default=False)
+    created_at = Column(TIMESTAMP, server_default=func.now())
+
+class Candidate(Base):
+    __tablename__ = "candidates"
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(100), nullable=False)
+    email = Column(String(100), unique=True, nullable=False)
+    password_hash = Column(String(255), nullable=False)
+    symbol = Column(String(255), nullable=False)
+    has_voted = Column(Boolean, default=False)
+    created_at = Column(TIMESTAMP, server_default=func.now())
+    votes = relationship("Result", back_populates="candidate")
+
+class Vote(Base):
+    __tablename__ = "votes"
+    id = Column(Integer, primary_key=True, index=True)
+    encrypted_vote = Column(Text, nullable=False)
+    decrypted = Column(Boolean, default=False)
+    # vote_hash removed!
+    timestamp = Column(TIMESTAMP, server_default=func.now())
+
+class DecryptedVote(Base):
+    __tablename__ = "decrypted_votes"
+    id = Column(Integer, primary_key=True, index=True)
+    vote_id = Column(Integer, ForeignKey("votes.id"), nullable=False)
+    candidate_id = Column(Integer, ForeignKey("candidates.id"), nullable=False)
+    decrypted_at = Column(TIMESTAMP, server_default=func.now())
+
+class Result(Base):
+    __tablename__ = "results"
+    id = Column(Integer, primary_key=True, index=True)
+    candidate_id = Column(Integer, ForeignKey("candidates.id"), nullable=False, unique=True)
+    vote_count = Column(Integer, default=0)
+    candidate = relationship("Candidate", back_populates="votes")
+
+class Admin(Base):
+    __tablename__ = "admin"
+    id = Column(Integer, primary_key=True, index=True)
+    email = Column(String(255), unique=True, index=True, nullable=False)
+    password_hash = Column(String(255), nullable=False)
+    election_hash = Column(String(64), nullable=True)
+    election_signature = Column(Text, nullable=True)
+    created_at = Column(TIMESTAMP, server_default=func.now())
+
+class SystemSettings(Base):
+    __tablename__ = "system_settings"
+    id = Column(Integer, primary_key=True, index=True)
+    setting_key = Column(String(50), unique=True, nullable=False)
+    setting_value = Column(String(255))
+    updated_at = Column(TIMESTAMP, server_default=func.now(), onupdate=func.now())

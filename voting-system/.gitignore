@@ -1,0 +1,59 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+*.egg-info/
+dist/
+build/
+
+# Private Keys (CRITICAL - Never commit these)
+backend/app/keys/*_private.key
+backend/app/keys/my_ssh_key
+*.pem
+*.key
+!backend/app/keys/*_pub.key
+!backend/app/keys/*.pub
+
+# Database
+*.db
+*.sqlite3
+db_data/
+
+# Docker
+*.log
+docker-compose.override.yml
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Node modules
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Backup files
+*.bak
+*.backup
+*backup*
+
+# Test files
+test_*.py
+*_test.py
