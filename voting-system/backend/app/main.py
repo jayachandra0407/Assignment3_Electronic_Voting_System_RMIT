@@ -1,7 +1,7 @@
 ﻿from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.database import engine, Base
-from app.routes import auth, vote, results, admin, voter_candidate
+from app.routes import auth, vote, results, admin, voter_candidate, password_recovery
 
 # Create all tables
 Base.metadata.create_all(bind=engine)
@@ -33,6 +33,7 @@ app.include_router(vote.router, prefix="/vote", tags=["Voting"])
 app.include_router(results.router, tags=["Results"])
 app.include_router(admin.router, prefix="/admin", tags=["Admin"])
 app.include_router(voter_candidate.router, tags=["Dashboard"])
+app.include_router(password_recovery.router, prefix="/auth", tags=["Password Recovery"])
 
 @app.get("/", tags=["Health"])
 def root():
