@@ -12,6 +12,17 @@ CREATE TABLE IF NOT EXISTS voters (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- recovery table for Voters
+CREATE TABLE IF NOT EXISTS recovery_voter (
+	id INT AUTO_INCREMENT PRIMARY KEY,
+	voter_id INT NOT NULL,
+	voter_email VARCHAR(255) NOT NULL, 
+    recovery_question VARCHAR(255) NOT NULL, 
+	answer_hash VARCHAR(255) NOT NULL,
+	FOREIGN KEY (voter_id) REFERENCES voter (id),
+	FOREIGN KEY (voter_email) REFERENCES voter (email)
+);
+
 -- Candidates table
 CREATE TABLE IF NOT EXISTS candidates (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -22,6 +33,17 @@ CREATE TABLE IF NOT EXISTS candidates (
     has_voted BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+-- recovery table for Candidates
+CREATE TABLE IF NOT EXISTS recovery_voter (
+	id INT AUTO_INCREMENT PRIMARY KEY
+	candidate_id INT NOT NULL,
+	candidate_name VARCHAR(255) NOT NULL, 
+    recovery_question VARCHAR(255) NOT NULL, 
+	answer_hash VARCHAR(255) NOT NULL
+	FOREIGN KEY (candidate_id) REFERENCES candidate (id)
+	FOREIGN KEY (voter_username) REFERENCES candidate (username)
+	);
 
 -- Votes table (NO vote_hash column!)
 CREATE TABLE IF NOT EXISTS votes (

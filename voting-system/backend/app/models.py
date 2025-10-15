@@ -11,6 +11,13 @@ class Voter(Base):
     has_voted = Column(Boolean, default=False)
     created_at = Column(TIMESTAMP, server_default=func.now())
 
+class RecoveryVoter(Base):
+    __tablename__ = "recovery_voter"
+    id = Column(Integer, primary_key=True, index=True)
+    voter_email = Column(String(255), nullable=False, unique=True)
+    question = Column(String(255), nullable=False)
+    answer_hash = Column(String(255), nullable=False)
+
 class Candidate(Base):
     __tablename__ = "candidates"
     id = Column(Integer, primary_key=True, index=True)
@@ -21,6 +28,13 @@ class Candidate(Base):
     has_voted = Column(Boolean, default=False)
     created_at = Column(TIMESTAMP, server_default=func.now())
     votes = relationship("Result", back_populates="candidate")
+
+class RecoveryCandidate(Base):
+    __tablename__ = "recovery_candidate"
+    id = Column(Integer, primary_key=True, index=True)
+    candidate_email = Column(String(255), nullable=False, unique=True)
+    question = Column(String(255), nullable=False)
+    answer_hash = Column(String(255), nullable=False)
 
 class Vote(Base):
     __tablename__ = "votes"

@@ -3,7 +3,7 @@ from pydantic import BaseModel, EmailStr
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app import models
-from app.utils import hash_password, verify_password
+from app.utils import hash_password, verify_password, hash_answer
 from app.admin import is_election_ended
 
 router = APIRouter()
@@ -14,6 +14,8 @@ class RegisterSchema(BaseModel):
     password: str
     role: str
     symbol: str = ""
+    question: str 
+    answer: str
 
 class LoginSchema(BaseModel):
     email: EmailStr
@@ -43,6 +45,8 @@ def register(data: RegisterSchema, db: Session = Depends(get_db)):
 
     hashed = hash_password(data.password)
 
+    hashed_answer = hash_answer(data.answer)
+
     if data.role.lower() == "candidate":
         if not data.symbol:
             raise HTTPException(status_code=400, detail="Candidates must provide a symbol URL")
@@ -55,6 +59,16 @@ def register(data: RegisterSchema, db: Session = Depends(get_db)):
         )
         db.add(candidate)
         db.commit()
+
+        # Add recovery info for candidate
+        recovery_candidate = models.RecoveryCandidate(
+            candidate_email=data.email,
+            question=data.question,
+            answer_hash=hashed_answer
+        )
+        db.add(recovery_candidate)
+        db.commit()
+
         return {"message": "Candidate registered successfully", "role": "candidate"}
     else:
         voter = models.Voter(
@@ -65,6 +79,16 @@ def register(data: RegisterSchema, db: Session = Depends(get_db)):
         )
         db.add(voter)
         db.commit()
+
+        # Add recovery info for voter
+        recovery_voter = models.RecoveryVoter(
+            voter_email=data.email,
+            question=data.question,
+            answer_hash=hashed_answer
+        )
+        db.add(recovery_voter)
+        db.commit()
+
         return {"message": "Voter registered successfully", "role": "voter"}
 
 @router.post("/login")

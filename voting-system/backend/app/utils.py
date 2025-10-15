@@ -22,3 +22,25 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
         plain_password = password_bytes.decode('utf-8', errors='ignore')
     
     return pwd_context.verify(plain_password, hashed_password)
+
+answer_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+def hash_answer(answer: str) -> str:
+    """Hash a recovey question answer using bcypt"""
+     # Truncate password to 72 bytes if needed (bcrypt limitation)
+    answer_bytes = answer.encode('utf-8')
+    if len(answer_bytes) > 72:
+        answer_bytes = answer_bytes[:72]
+        answer = answer_bytes.decode('utf-8', errors='ignore')
+    
+    return pwd_context.hash(answer)
+
+def verify_answer(plain_answer: str, hashed_answer: str) -> bool:
+    """Verify a recovery question answer against its bcrypt hash"""
+    # Truncate password to 72 bytes if needed
+    answer_bytes = plain_answer.encode('utf-8')
+    if len(answer_bytes) > 72:
+        answer_bytes = answer_bytes[:72]
+        plain_answer = answer_bytes.decode('utf-8', errors='ignore')
+    
+    return pwd_context.verify(plain_answer, hashed_answer)
