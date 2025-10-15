@@ -46,9 +46,20 @@ class PasswordResetSchema(BaseModel):
     email: EmailStr
     new_password: str
 
+def is_password_valid(password: str) -> bool:
+    if len(password) < 6:
+        return False
+    has_upper = any(c.isupper() for c in password)
+    has_lower = any(c.islower() for c in password)
+    has_number = any(c.isdigit() for c in password)
+    has_symbol = any(not c.isalnum() for c in password)
+    return has_upper and has_lower and has_number and has_symbol
+
 @router.post("/reset-password")
 def reset_password(data: PasswordResetSchema, db: Session = Depends(get_db)):
     """Reset password for voter or candidate after successful recovery"""
+    if not is_password_valid(data.new_password):
+        raise HTTPException(status_code=400, detail="Password must be at least 6 characters and contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 symbol.")
     hashed = hash_password(data.new_password)
     if data.role == "voter":
         voter = db.query(models.Voter).filter_by(email=data.email).first()

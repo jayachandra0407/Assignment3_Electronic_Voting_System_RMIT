@@ -21,6 +21,15 @@ class LoginSchema(BaseModel):
     email: EmailStr
     password: str
 
+def is_password_valid(password: str) -> bool:
+    if len(password) < 6:
+        return False
+    has_upper = any(c.isupper() for c in password)
+    has_lower = any(c.islower() for c in password)
+    has_number = any(c.isdigit() for c in password)
+    has_symbol = any(not c.isalnum() for c in password)
+    return has_upper and has_lower and has_number and has_symbol
+
 @router.post("/register")
 def register(data: RegisterSchema, db: Session = Depends(get_db)):
     """Register a new voter or candidate"""
@@ -42,6 +51,10 @@ def register(data: RegisterSchema, db: Session = Depends(get_db)):
     # Validate role
     if data.role.lower() not in ['voter', 'candidate']:
         raise HTTPException(status_code=400, detail="Role must be 'voter' or 'candidate'")
+
+    # Validate password length and complexity
+    if not is_password_valid(data.password):
+        raise HTTPException(status_code=400, detail="Password must be at least 6 characters and contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 symbol.")
 
     hashed = hash_password(data.password)
 
