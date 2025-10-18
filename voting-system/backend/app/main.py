@@ -33,7 +33,8 @@ app.include_router(vote.router, prefix="/vote", tags=["Voting"])
 app.include_router(results.router, tags=["Results"])
 app.include_router(admin.router, prefix="/admin", tags=["Admin"])
 app.include_router(voter_candidate.router, tags=["Dashboard"])
-app.include_router(password_recovery.router, prefix="/auth", tags=["Password Recovery"])
+app.include_router(password_recovery.router, prefix="/password_recovery", tags=["Password Recovery"])
+
 
 @app.get("/", tags=["Health"])
 def root():
