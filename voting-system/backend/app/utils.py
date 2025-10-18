@@ -1,4 +1,7 @@
 from passlib.context import CryptContext
+import smtplib
+from email.mime.text import MIMEText
+import os
 
 # Use bcrypt directly without SHA256 pre-hashing
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -44,3 +47,20 @@ def verify_answer(plain_answer: str, hashed_answer: str) -> bool:
         plain_answer = answer_bytes.decode('utf-8', errors='ignore')
     
     return pwd_context.verify(plain_answer, hashed_answer)
+
+def send_otp_via_email(email: str, code: str):
+    sender = os.environ.get("GMAIL_SENDER_EMAIL")
+    password = os.environ.get("GMAIL_APP_PASSWORD")
+    subject = "Your Voting System OTP Code"
+    body = f"Your OTP code is: {code}"
+    msg = MIMEText(body)
+    msg["Subject"] = subject
+    msg["From"] = sender
+    msg["To"] = email
+    try:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+            server.login(sender, password)
+            server.sendmail(sender, [email], msg.as_string())
+        print(f"OTP sent to {email}")
+    except Exception as e:
+        print(f"Failed to send OTP email: {e}")

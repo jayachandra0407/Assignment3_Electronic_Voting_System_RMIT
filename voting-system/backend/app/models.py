@@ -73,3 +73,12 @@ class SystemSettings(Base):
     setting_key = Column(String(50), unique=True, nullable=False)
     setting_value = Column(String(255))
     updated_at = Column(TIMESTAMP, server_default=func.now(), onupdate=func.now())
+
+class OneTimeCode(Base):
+    __tablename__ = "one_time_codes"
+    id = Column(Integer, primary_key=True, index=True)
+    email = Column(String(255), nullable=False, index=True)
+    code_hash = Column(String(255), nullable=False)
+    used = Column(Boolean, default=False)
+    expires_at = Column(TIMESTAMP, nullable=False)
+    created_at = Column(TIMESTAMP, server_default=func.now())

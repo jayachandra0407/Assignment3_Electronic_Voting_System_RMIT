@@ -71,23 +71,59 @@
       const password = document.getElementById("password").value;
       
       try {
-        const res = await fetch(window.API_BASE + "/auth/login", {
+        const res = await fetch(window.API_BASE + "/auth/generate-otp", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email, password }),
         });
-        
         const json = await res.json();
-        
         if (res.ok) {
+          // Prevent admin login here
           if (json.role === "admin") {
-            document.getElementById("loginStatus").innerHTML = 
-              '<div class="error">❌ Admins must use the <a href="adminlogin.html">Admin Portal</a></div>';
+            document.getElementById("loginStatus").innerHTML = '<div class="error">❌ Admins must use the <a href="adminlogin.html">Admin Portal</a></div>';
             return;
           }
-          
-          SessionManager.setSession(email, json.role, json.name);
-          SessionManager.redirectToDashboard(json.role);
+          // show OTP input
+          document.getElementById("loginStatus").innerHTML = '<div class="success">✅ OTP sent to your email. Enter the 6-digit code below.</div>';
+          const otpSection = document.createElement('div');
+          otpSection.id = 'otpSection';
+          otpSection.innerHTML = `
+            <label>Enter OTP
+              <input type="text" id="otpCode" maxlength="6" placeholder="123456" />
+            </label>
+            <button id="verifyOtpBtn">Verify OTP</button>
+          `;
+          document.getElementById('loginForm').appendChild(otpSection);
+          document.getElementById('verifyOtpBtn').onclick = async () => {
+            const code = document.getElementById('otpCode').value.trim();
+            const res2 = await fetch(window.API_BASE + '/auth/verify-otp', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ email, code })
+            });
+            const json2 = await res2.json();
+            if (res2.ok && json2.verified) {
+              // fetch user role info to set session
+              const loginRes = await fetch(window.API_BASE + "/auth/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email, password }),
+              });
+              const loginJson = await loginRes.json();
+              if (loginRes.ok) {
+                if (loginJson.role === "admin") {
+                  document.getElementById("loginStatus").innerHTML = '<div class="error">❌ Admins must use the <a href="adminlogin.html">Admin Portal</a></div>';
+                  return;
+                }
+                SessionManager.setSession(email, loginJson.role, loginJson.name);
+                SessionManager.redirectToDashboard(loginJson.role);
+              } else {
+                document.getElementById("loginStatus").innerHTML = `<div class="error">❌ ${loginJson.detail || 'Login failed'}</div>`;
+              }
+            } else {
+              document.getElementById("loginStatus").innerHTML = `<div class="error">❌ ${json2.detail || 'OTP verification failed'}</div>`;
+            }
+          };
         } else {
           document.getElementById("loginStatus").innerHTML = 
             `<div class="error">❌ ${json.detail || 'Login failed'}</div>`;

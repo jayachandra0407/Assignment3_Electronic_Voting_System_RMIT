@@ -30,6 +30,8 @@ services:
       SIGNATURE_PUBLIC_KEY_PATH: "/app/app/keys/digital_sign_pub.key"
       ADMIN_USER: "admin@admin.com"
       ADMIN_PASS: "admin123"
+      GMAIL_SENDER_EMAIL: "otp.aec@gmail.com"
+      GMAIL_APP_PASSWORD: "vzct trdb ifhh mgus"
     ports:
       - "8080:8080"
     volumes:

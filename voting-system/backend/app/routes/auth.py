@@ -1,10 +1,13 @@
 from fastapi import APIRouter, HTTPException, Depends, Query
 from pydantic import BaseModel, EmailStr
 from sqlalchemy.orm import Session
+from datetime import datetime, timedelta
+import random
 from app.database import get_db
 from app import models
-from app.utils import hash_password, verify_password, hash_answer
+from app.utils import hash_password, verify_password, hash_answer, verify_answer, hash_password as hash_otp, verify_password as verify_otp
 from app.admin import is_election_ended
+from app.models import OneTimeCode
 
 router = APIRouter()
 
@@ -21,6 +24,10 @@ class LoginSchema(BaseModel):
     email: EmailStr
     password: str
 
+class OTPVerifySchema(BaseModel):
+    email: EmailStr
+    code: str
+
 def is_password_valid(password: str) -> bool:
     if len(password) < 6:
         return False
@@ -29,6 +36,13 @@ def is_password_valid(password: str) -> bool:
     has_number = any(c.isdigit() for c in password)
     has_symbol = any(not c.isalnum() for c in password)
     return has_upper and has_lower and has_number and has_symbol
+
+def generate_otp_code() -> str:
+    return f"{random.randint(0, 999999):06d}"
+
+def send_otp_via_email(email: str, code: str):
+    # Placeholder: integrate with real email provider
+    print(f"[OTP] Sending {code} to {email}")
 
 @router.post("/register")
 def register(data: RegisterSchema, db: Session = Depends(get_db)):
@@ -151,3 +165,37 @@ def admin_login(data: LoginSchema, db: Session = Depends(get_db)):
         "email": admin.email,
         "name": "Administrator"
     }
+
+@router.post('/generate-otp')
+def generate_otp(data: LoginSchema, db: Session = Depends(get_db)):
+    # Ensure user exists and password correct
+    user = db.query(models.Voter).filter(models.Voter.email == data.email).first() or db.query(models.Candidate).filter(models.Candidate.email == data.email).first()
+    if not user:
+        raise HTTPException(status_code=404, detail='User not found')
+    if not verify_password(data.password, user.password_hash):
+        raise HTTPException(status_code=401, detail='Invalid credentials')
+
+    code = generate_otp_code()
+    expires = datetime.utcnow() + timedelta(minutes=5)
+    code_hash = hash_otp(code)
+
+    otp = OneTimeCode(email=data.email, code_hash=code_hash, expires_at=expires)
+    db.add(otp)
+    db.commit()
+
+    send_otp_via_email(data.email, code)
+    return {"message": "OTP sent"}
+
+@router.post('/verify-otp')
+def verify_otp_code(data: OTPVerifySchema, db: Session = Depends(get_db)):
+    now = datetime.utcnow()
+    otp = db.query(OneTimeCode).filter_by(email=data.email, used=False).order_by(OneTimeCode.created_at.desc()).first()
+    if not otp:
+        raise HTTPException(status_code=404, detail='No OTP found')
+    if otp.expires_at < now:
+        raise HTTPException(status_code=400, detail='OTP expired')
+    if verify_otp(data.code, otp.code_hash):
+        otp.used = True
+        db.commit()
+        return {"verified": True}
+    raise HTTPException(status_code=401, detail='Invalid OTP')
