@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 import random
 from app.database import get_db
 from app import models
-from app.utils import hash_password, verify_password, hash_answer, verify_answer, hash_password as hash_otp, verify_password as verify_otp
+from app.utils import hash_password, verify_password, hash_answer, hash_password as hash_otp, verify_password as verify_otp, send_otp_via_email 
 from app.admin import is_election_ended
 from app.models import OneTimeCode
 
@@ -40,9 +40,6 @@ def is_password_valid(password: str) -> bool:
 def generate_otp_code() -> str:
     return f"{random.randint(0, 999999):06d}"
 
-def send_otp_via_email(email: str, code: str):
-    # Placeholder: integrate with real email provider
-    print(f"[OTP] Sending {code} to {email}")
 
 @router.post("/register")
 def register(data: RegisterSchema, db: Session = Depends(get_db)):

@@ -36,10 +36,20 @@
         <input type="password" id="password" required placeholder="Enter your password" />
       </label>
       
-      <button type="submit">Login to Vote</button>
+      <!-- Added id="loginBtn" for disabling/enabling -->
+      <button type="submit" id="loginBtn">Login to Vote</button>
     </form>
-    
+
     <div id="loginStatus"></div>
+
+    <!-- OTP input section hidden initially -->
+    <div id="otpStep" style="display:none; margin-top: 20px;">
+      <label>
+        Enter 6-digit OTP
+        <input type="text" id="otpCode" maxlength="6" placeholder="123456" />
+      </label>
+      <button id="verifyOtpBtn">Verify OTP</button>
+    </div>
 
     <p class="text-center mt-20">
       Forgot password? <a href="passwordreset.html">Reset your password here</a>
@@ -59,80 +69,118 @@
   </div>
 
   <script>
-    if (SessionManager.isAuthenticated()) {
-      const session = SessionManager.getSession();
-      SessionManager.redirectToDashboard(session.role);
+  // Store user credentials for OTP verification step
+  let userEmail = "";
+  let userPassword = "";
+  let otpAlreadyRequested = false; // Prevent multiple OTP sends
+
+  if (SessionManager.isAuthenticated()) {
+    const session = SessionManager.getSession();
+    SessionManager.redirectToDashboard(session.role);
+  }
+
+  // Step 1: Handle Login and OTP Generation
+  document.getElementById("loginForm").onsubmit = async (e) => {
+    e.preventDefault();
+
+    if (otpAlreadyRequested) {
+      // Prevent duplicate OTP requests
+      return;
     }
-    
-    document.getElementById("loginForm").onsubmit = async (e) => {
-      e.preventDefault();
-      
-      const email = document.getElementById("email").value.trim();
-      const password = document.getElementById("password").value;
-      
-      try {
-        const res = await fetch(window.API_BASE + "/auth/generate-otp", {
+
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+
+    try {
+      const res = await fetch(window.API_BASE + "/auth/generate-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const json = await res.json();
+
+      if (res.ok) {
+        if (json.role === "admin") {
+          document.getElementById("loginStatus").innerHTML =
+            '<div class="error">❌ Admins must use the <a href="adminlogin.html">Admin Portal</a></div>';
+          return;
+        }
+
+        userEmail = email;
+        userPassword = password;
+
+        otpAlreadyRequested = true;
+
+        // Disable login button to prevent multiple clicks
+        document.getElementById("loginBtn").disabled = true;
+
+        document.getElementById("loginStatus").innerHTML =
+          '<div class="success">✅ OTP sent to your email. Enter the 6-digit code below.</div>';
+
+        // Show OTP input section
+        document.getElementById("otpStep").style.display = "block";
+      } else {
+        document.getElementById("loginStatus").innerHTML =
+          `<div class="error">❌ ${json.detail || "Login failed"}</div>`;
+      }
+    } catch (err) {
+      document.getElementById("loginStatus").innerHTML =
+        "<div class='error'>❌ Network error. Please try again.</div>";
+    }
+  };
+
+  // Step 2: Handle OTP Verification
+  document.getElementById("verifyOtpBtn").onclick = async () => {
+    const code = document.getElementById("otpCode").value.trim();
+
+    if (!code || code.length !== 6) {
+      document.getElementById("loginStatus").innerHTML =
+        "<div class='error'>❌ Please enter a valid 6-digit OTP.</div>";
+      return;
+    }
+
+    try {
+      const res2 = await fetch(window.API_BASE + "/auth/verify-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: userEmail, code }),
+      });
+
+      const json2 = await res2.json();
+
+      if (res2.ok && json2.verified) {
+        // Now actually log the user in
+        const loginRes = await fetch(window.API_BASE + "/auth/login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, password }),
+          body: JSON.stringify({ email: userEmail, password: userPassword }),
         });
-        const json = await res.json();
-        if (res.ok) {
-          // Prevent admin login here
-          if (json.role === "admin") {
-            document.getElementById("loginStatus").innerHTML = '<div class="error">❌ Admins must use the <a href="adminlogin.html">Admin Portal</a></div>';
+
+        const loginJson = await loginRes.json();
+
+        if (loginRes.ok) {
+          if (loginJson.role === "admin") {
+            document.getElementById("loginStatus").innerHTML =
+              '<div class="error">❌ Admins must use the <a href="adminlogin.html">Admin Portal</a></div>';
             return;
           }
-          // show OTP input
-          document.getElementById("loginStatus").innerHTML = '<div class="success">✅ OTP sent to your email. Enter the 6-digit code below.</div>';
-          const otpSection = document.createElement('div');
-          otpSection.id = 'otpSection';
-          otpSection.innerHTML = `
-            <label>Enter OTP
-              <input type="text" id="otpCode" maxlength="6" placeholder="123456" />
-            </label>
-            <button id="verifyOtpBtn">Verify OTP</button>
-          `;
-          document.getElementById('loginForm').appendChild(otpSection);
-          document.getElementById('verifyOtpBtn').onclick = async () => {
-            const code = document.getElementById('otpCode').value.trim();
-            const res2 = await fetch(window.API_BASE + '/auth/verify-otp', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ email, code })
-            });
-            const json2 = await res2.json();
-            if (res2.ok && json2.verified) {
-              // fetch user role info to set session
-              const loginRes = await fetch(window.API_BASE + "/auth/login", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email, password }),
-              });
-              const loginJson = await loginRes.json();
-              if (loginRes.ok) {
-                if (loginJson.role === "admin") {
-                  document.getElementById("loginStatus").innerHTML = '<div class="error">❌ Admins must use the <a href="adminlogin.html">Admin Portal</a></div>';
-                  return;
-                }
-                SessionManager.setSession(email, loginJson.role, loginJson.name);
-                SessionManager.redirectToDashboard(loginJson.role);
-              } else {
-                document.getElementById("loginStatus").innerHTML = `<div class="error">❌ ${loginJson.detail || 'Login failed'}</div>`;
-              }
-            } else {
-              document.getElementById("loginStatus").innerHTML = `<div class="error">❌ ${json2.detail || 'OTP verification failed'}</div>`;
-            }
-          };
+
+          SessionManager.setSession(userEmail, loginJson.role, loginJson.name);
+          SessionManager.redirectToDashboard(loginJson.role);
         } else {
-          document.getElementById("loginStatus").innerHTML = 
-            `<div class="error">❌ ${json.detail || 'Login failed'}</div>`;
+          document.getElementById("loginStatus").innerHTML =
+            `<div class="error">❌ ${loginJson.detail || "Login failed"}</div>`;
         }
-      } catch (error) {
-        document.getElementById("loginStatus").innerHTML = 
-          '<div class="error">❌ Network error. Please try again.</div>';
+      } else {
+        document.getElementById("loginStatus").innerHTML =
+          `<div class="error">❌ ${json2.detail || "OTP verification failed"}</div>`;
       }
-    };
+    } catch (err) {
+      document.getElementById("loginStatus").innerHTML =
+        "<div class='error'>❌ Network error during OTP verification.</div>";
+    }
+  };
   </script>
 </body>
 </html>
