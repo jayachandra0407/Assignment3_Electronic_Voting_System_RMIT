@@ -9,20 +9,8 @@ from app.database import engine, Base
 from app.routes import auth, vote, results, admin, voter_candidate
 from app.config import config  # Import our config
 
-# Create all tables
-Base.metadata.create_all(bind=engine)
-
-# Configure logging based on environment
-# import os
-# log_file_path = os.path.join(os.path.dirname(__file__), config.LOG_FILE)
-# logging.basicConfig(
-#     level=getattr(logging, config.LOG_LEVEL),
-#     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-#     handlers=[
-#         logging.FileHandler(log_file_path),  # Log to file with full path
-#         logging.StreamHandler(sys.stdout)    # Also print to console
-#     ]
-# )
+# REMOVE THIS LINE - don't create tables immediately
+# Base.metadata.create_all(bind=engine)
 
 # Configure logging with correct path
 import os
@@ -43,9 +31,6 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-# Test that file logging works
-# logger.error("🔒 SECURITY: Error logging system INITIALIZED successfully")
-
 app = FastAPI(
     title="Secure Voting System",
     description="Backend API for Voting System with RSA Encryption and Role-based Access",
@@ -56,8 +41,11 @@ app = FastAPI(
 # CORS configuration
 origins = [
     "http://localhost:3000",
-    "http://127.0.0.1:3000",
+    "http://127.0.0.1:3000", 
     "http://frontend:3000",
+    "https://localhost:3000",      # Add HTTPS frontend
+    "https://127.0.0.1:3000",     # Add HTTPS frontend
+    "https://frontend:3000",       # Add HTTPS in Docker network
 ]
 
 app.add_middleware(
@@ -119,61 +107,6 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
         }
     )
 
-# @app.exception_handler(Exception)
-# async def global_exception_handler(request: Request, exc: Exception):
-#     """
-#     Global handler for all unhandled exceptions
-#     Prevents stack traces from being exposed to users
-#     """
-#     # FORCE LOGGING - Write directly to file
-#     # import traceback
-#     # with open("app/app_errors.log", "a") as f:
-#     #     f.write(f"ERROR: {str(exc)}\n")
-#     #     f.write(f"TRACEBACK: {traceback.format_exc()}\n")
-#     #     f.write("---\n")
-    
-#     # Also use the regular logger
-#     logger.error(
-#         f"Internal Server Error: {str(exc)}",
-#         exc_info=True,
-#         extra={
-#             "path": request.url.path,
-#             "method": request.method,
-#             "client": request.client.host if request.client else "unknown"
-#         }
-#     )
-    
-#     # Return generic error message to user
-#     return JSONResponse(
-#         status_code=500,
-#         content={
-#             "error": "An internal server error occurred",
-#             "message": "Please try again later or contact support if the problem persists"
-#         }
-#     )
-
-# @app.exception_handler(RequestValidationError)
-# async def validation_exception_handler(request: Request, exc: RequestValidationError):
-#     """
-#     Handler for request validation errors
-#     """
-#     # Log validation errors
-#     logger.warning(
-#         f"Validation error: {exc.errors()}",
-#         extra={
-#             "path": request.url.path,
-#             "method": request.method,
-#             "client": request.client.host if request.client else "unknown"
-#         }
-#     )
-    
-#     return JSONResponse(
-#         status_code=422,
-#         content={
-#             "error": "Validation Error",
-#             "message": "Invalid request data provided"
-#         }
-#     )
 
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
@@ -210,21 +143,19 @@ app.include_router(voter_candidate.router, tags=["Dashboard"])
 def root():
     return {"status": "OK", "message": "Voting System API is running."}
 
-# @app.get("/test-500-error")
-# def test_500_error():
-# """This will definitely trigger a 500 error and be logged to file"""
-# # This will raise an unhandled exception
-# result = 1 / 0  # Division by zero - guaranteed 500 error
-# return {"message": "This should never be reached"}
-
-# @app.get("/test-500")
-# def test_500():
-#     """Force a 500 error for testing"""
-#     # This will definitely cause a 500 error
-#     raise Exception("This is a test 500 error for security verification")
-
 @app.on_event("startup")
 async def startup_event():
+    """Create database tables on startup - AFTER database is ready"""
+    try:
+        # This will only run when the application starts, not when the module is imported
+        Base.metadata.create_all(bind=engine)
+        logger.info("✅ Database tables created successfully")
+        print("✅ Database tables created successfully")
+    except Exception as e:
+        logger.error(f"❌ Failed to create database tables: {e}")
+        print(f"❌ Failed to create database tables: {e}")
+        # Don't raise the exception, just log it
+    
     logger.info(f"✅ FastAPI backend started in {config.ENVIRONMENT} mode")
     logger.info("📚 API Documentation: http://localhost:8080/docs")
     logger.info("🔒 Security: Debug mode disabled, error handling enabled")
