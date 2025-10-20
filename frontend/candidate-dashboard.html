@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Candidate Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="config.js"></script>
+  <script src="session.js"></script>
+</head>
+<body>
+  <div class="container" style="max-width: 700px;">
+    <h2>🎯 Welcome, Candidate <span id="candidateName"></span></h2>
+    
+    <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; border-radius: 12px; text-align: center; margin-bottom: 20px;">
+      <img id="candidateSymbol" src="" alt="Symbol" 
+           style="width: 80px; height: 80px; border-radius: 50%; border: 4px solid white; margin-bottom: 15px; object-fit: cover;"
+           onerror="this.src='https://via.placeholder.com/80'" />
+      <h3 id="candidateFullName" style="margin: 10px 0; font-size: 24px;color: aqua;"></h3>
+      <p id="candidateEmail" style="margin: 5px 0; opacity: 0.9;color: aqua"></p>
+      <p id="voteStatus" style="margin-top: 15px; font-size: 16px;color: aqua"></p>
+    </div>
+    
+    <div style="background: #dcfce7; padding: 20px; border-radius: 8px; margin-bottom: 20px; text-align: center;">
+      <p style="color: #15803d; font-size: 18px; margin: 0; line-height: 1.6;">
+        <strong>🎉 Thank you for participating in this election as a candidate!</strong><br />
+        <em>"May the best candidate win! Democracy thrives when great leaders step forward."</em>
+      </p>
+    </div>
+    
+    <div style="display: flex; flex-direction: column; gap: 15px; margin-bottom: 20px;">
+      <button id="voteBtn" style="padding: 15px; font-size: 16px; background: #2563eb;">
+        🗳️ Cast Your Vote
+      </button>
+      <button onclick="window.location.href='results.html'" style="padding: 15px; font-size: 16px; background: #059669;">
+        📊 View Results
+      </button>
+    </div>
+    
+    <p style="text-align: center;">
+      <a href="#" id="logoutBtn" style="color: #dc2626;">Logout</a>
+    </p>
+  </div>
+
+  <script src="session.js"></script>
+  <script>
+    // CRITICAL: Session protection
+    (function() {
+      const session = SessionManager.getSession();
+      
+      if (!session.email || !session.role) {
+        alert("Session expired. Please login again.");
+        SessionManager.clearSession();
+        window.location.replace("login.html");
+        throw new Error("No session");
+      }
+      
+      if (session.role !== 'candidate') {
+        alert("Access denied. Candidates only.");
+        SessionManager.redirectToDashboard(session.role);
+        throw new Error("Not candidate");
+      }
+    })();
+    
+    // Prevent back button after logout
+    SessionManager.preventBackAfterLogout();
+    
+    const session = SessionManager.getSession();
+    const email = session.email;
+    
+    // Logout functionality
+    document.getElementById("logoutBtn").addEventListener("click", (e) => {
+      e.preventDefault();
+      SessionManager.logout();
+    });
+
+    async function loadCandidate() {
+      try {
+        const res = await fetch(window.API_BASE + "/candidate/dashboard/" + email);
+        const json = await res.json();
+        
+        if (json.error) {
+          alert("Error loading dashboard");
+          window.location.href = "login.html";
+          return;
+        }
+        
+        document.getElementById("candidateName").textContent = json.name;
+        document.getElementById("candidateFullName").textContent = json.name;
+        document.getElementById("candidateEmail").textContent = json.email;
+        document.getElementById("candidateSymbol").src = json.symbol;
+        
+        const voteBtn = document.getElementById("voteBtn");
+        
+        if (json.has_voted) {
+          document.getElementById("voteStatus").innerHTML = 
+            '✅ You have already voted';
+          voteBtn.textContent = "✅ Already Voted";
+          voteBtn.disabled = true;
+          voteBtn.style.background = "#9ca3af";
+          voteBtn.style.cursor = "not-allowed";
+        } else {
+          document.getElementById("voteStatus").innerHTML = 
+            '⏳ You haven\'t voted yet';
+          voteBtn.onclick = () => window.location.href = 'vote.html';
+        }
+      } catch (error) {
+        alert("Failed to load dashboard");
+        window.location.href = "login.html";
+      }
+    }
+    
+    loadCandidate();
+  </script>
+</body>
+</html>
