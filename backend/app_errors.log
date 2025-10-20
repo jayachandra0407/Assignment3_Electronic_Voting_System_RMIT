@@ -1,0 +1,70 @@
+2025-10-15 17:32:15,796 - app.main - WARNING - HTTP Exception: 404 - Not Found
+2025-10-15 17:32:42,722 - app.main - WARNING - Validation error: [{'type': 'missing', 'loc': ('body', 'voter_email'), 'msg': 'Field required', 'input': {'bad': 'data'}, 'url': 'https://errors.pydantic.dev/2.12/v/missing'}, {'type': 'missing', 'loc': ('body', 'candidate_id'), 'msg': 'Field required', 'input': {'bad': 'data'}, 'url': 'https://errors.pydantic.dev/2.12/v/missing'}]
+2025-10-15 17:37:00,516 - app.main - ERROR - 🔒 SECURITY: Error logging system INITIALIZED successfully
+2025-10-15 17:39:30,891 - app.main - ERROR - 🔒 SECURITY: Error logging system INITIALIZED successfully
+2025-10-15 17:39:39,340 - app.main - ERROR - 🔒 SECURITY: Error logging system INITIALIZED successfully
+2025-10-15 17:40:01,664 - app.main - WARNING - Validation error: [{'type': 'missing', 'loc': ('body', 'voter_email'), 'msg': 'Field required', 'input': {'bad': 'data'}, 'url': 'https://errors.pydantic.dev/2.12/v/missing'}, {'type': 'missing', 'loc': ('body', 'candidate_id'), 'msg': 'Field required', 'input': {'bad': 'data'}, 'url': 'https://errors.pydantic.dev/2.12/v/missing'}]
+2025-10-15 17:40:17,396 - app.main - WARNING - HTTP Exception: 404 - Not Found
+2025-10-15 17:40:23,430 - app.main - WARNING - Validation error: [{'type': 'missing', 'loc': ('body', 'voter_email'), 'msg': 'Field required', 'input': {'bad': 'data'}, 'url': 'https://errors.pydantic.dev/2.12/v/missing'}, {'type': 'missing', 'loc': ('body', 'candidate_id'), 'msg': 'Field required', 'input': {'bad': 'data'}, 'url': 'https://errors.pydantic.dev/2.12/v/missing'}]
+2025-10-15 17:43:28,468 - app.main - WARNING - HTTP Exception: 404 - Not Found
+2025-10-15 17:43:49,242 - app.main - WARNING - Validation error: [{'type': 'missing', 'loc': ('body', 'voter_email'), 'msg': 'Field required', 'input': {'bad': 'data'}, 'url': 'https://errors.pydantic.dev/2.12/v/missing'}, {'type': 'missing', 'loc': ('body', 'candidate_id'), 'msg': 'Field required', 'input': {'bad': 'data'}, 'url': 'https://errors.pydantic.dev/2.12/v/missing'}]
+2025-10-15 17:47:34,061 - app.main - WARNING - Validation error: [{'type': 'missing', 'loc': ('body', 'voter_email'), 'msg': 'Field required', 'input': {'bad': 'data'}, 'url': 'https://errors.pydantic.dev/2.12/v/missing'}, {'type': 'missing', 'loc': ('body', 'candidate_id'), 'msg': 'Field required', 'input': {'bad': 'data'}, 'url': 'https://errors.pydantic.dev/2.12/v/missing'}]
+2025-10-15 17:49:44,174 - app.main - WARNING - Validation error at /vote/cast: 2 field errors
+2025-10-15 17:55:24,121 - app.main - ERROR - Internal Server Error: This is a test 500 error for security verification
+Traceback (most recent call last):
+  File "C:\Users\murug\Downloads\SECURE_SOFTWARE_SYSTEM\ASSIGNMENTS\ASSIGNMENT-3\Assignment3_Electronic_Voting_System_RMIT\voting-system\backend\venv\Lib\site-packages\starlette\middleware\errors.py", line 162, in __call__
+    await self.app(scope, receive, _send)
+  File "C:\Users\murug\Downloads\SECURE_SOFTWARE_SYSTEM\ASSIGNMENTS\ASSIGNMENT-3\Assignment3_Electronic_Voting_System_RMIT\voting-system\backend\venv\Lib\site-packages\starlette\middleware\cors.py", line 83, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\murug\Downloads\SECURE_SOFTWARE_SYSTEM\ASSIGNMENTS\ASSIGNMENT-3\Assignment3_Electronic_Voting_System_RMIT\voting-system\backend\venv\Lib\site-packages\starlette\middleware\exceptions.py", line 79, in __call__
+    raise exc
+  File "C:\Users\murug\Downloads\SECURE_SOFTWARE_SYSTEM\ASSIGNMENTS\ASSIGNMENT-3\Assignment3_Electronic_Voting_System_RMIT\voting-system\backend\venv\Lib\site-packages\starlette\middleware\exceptions.py", line 68, in __call__
+    await self.app(scope, receive, sender)
+  File "C:\Users\murug\Downloads\SECURE_SOFTWARE_SYSTEM\ASSIGNMENTS\ASSIGNMENT-3\Assignment3_Electronic_Voting_System_RMIT\voting-system\backend\venv\Lib\site-packages\fastapi\middleware\asyncexitstack.py", line 20, in __call__
+    raise e
+  File "C:\Users\murug\Downloads\SECURE_SOFTWARE_SYSTEM\ASSIGNMENTS\ASSIGNMENT-3\Assignment3_Electronic_Voting_System_RMIT\voting-system\backend\venv\Lib\site-packages\fastapi\middleware\asyncexitstack.py", line 17, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\murug\Downloads\SECURE_SOFTWARE_SYSTEM\ASSIGNMENTS\ASSIGNMENT-3\Assignment3_Electronic_Voting_System_RMIT\voting-system\backend\venv\Lib\site-packages\starlette\routing.py", line 718, in __call__
+    await route.handle(scope, receive, send)
+  File "C:\Users\murug\Downloads\SECURE_SOFTWARE_SYSTEM\ASSIGNMENTS\ASSIGNMENT-3\Assignment3_Electronic_Voting_System_RMIT\voting-system\backend\venv\Lib\site-packages\starlette\routing.py", line 276, in handle
+    await self.app(scope, receive, send)
+  File "C:\Users\murug\Downloads\SECURE_SOFTWARE_SYSTEM\ASSIGNMENTS\ASSIGNMENT-3\Assignment3_Electronic_Voting_System_RMIT\voting-system\backend\venv\Lib\site-packages\starlette\routing.py", line 66, in app
+    response = await func(request)
+               ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\murug\Downloads\SECURE_SOFTWARE_SYSTEM\ASSIGNMENTS\ASSIGNMENT-3\Assignment3_Electronic_Voting_System_RMIT\voting-system\backend\venv\Lib\site-packages\fastapi\routing.py", line 274, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        dependant=dependant, values=values, is_coroutine=is_coroutine
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\murug\Downloads\SECURE_SOFTWARE_SYSTEM\ASSIGNMENTS\ASSIGNMENT-3\Assignment3_Electronic_Voting_System_RMIT\voting-system\backend\venv\Lib\site-packages\fastapi\routing.py", line 193, in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\murug\Downloads\SECURE_SOFTWARE_SYSTEM\ASSIGNMENTS\ASSIGNMENT-3\Assignment3_Electronic_Voting_System_RMIT\voting-system\backend\venv\Lib\site-packages\starlette\concurrency.py", line 41, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func, *args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\murug\Downloads\SECURE_SOFTWARE_SYSTEM\ASSIGNMENTS\ASSIGNMENT-3\Assignment3_Electronic_Voting_System_RMIT\voting-system\backend\venv\Lib\site-packages\anyio\to_thread.py", line 33, in run_sync
+    return await get_asynclib().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        func, *args, cancellable=cancellable, limiter=limiter
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\murug\Downloads\SECURE_SOFTWARE_SYSTEM\ASSIGNMENTS\ASSIGNMENT-3\Assignment3_Electronic_Voting_System_RMIT\voting-system\backend\venv\Lib\site-packages\anyio\_backends\_asyncio.py", line 877, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "C:\Users\murug\Downloads\SECURE_SOFTWARE_SYSTEM\ASSIGNMENTS\ASSIGNMENT-3\Assignment3_Electronic_Voting_System_RMIT\voting-system\backend\venv\Lib\site-packages\anyio\_backends\_asyncio.py", line 807, in run
+    result = context.run(func, *args)
+  File "C:\Users\murug\Downloads\SECURE_SOFTWARE_SYSTEM\ASSIGNMENTS\ASSIGNMENT-3\Assignment3_Electronic_Voting_System_RMIT\voting-system\backend\app\main.py", line 224, in test_500
+    raise Exception("This is a test 500 error for security verification")
+Exception: This is a test 500 error for security verification
+2025-10-15 18:00:35,250 - app.main - WARNING - HTTP Exception: 404 - Not Found
+2025-10-15 18:04:23,918 - app.main - WARNING - Validation error at /vote/cast: 1 field errors
+2025-10-15 18:04:37,045 - app.main - WARNING - HTTP Exception: 403 - Cannot decrypt: Election must be ended first
+2025-10-15 18:08:46,164 - app.main - WARNING - HTTP Exception: 404 - Not Found
+2025-10-15 18:08:46,269 - app.main - WARNING - HTTP Exception: 404 - Not Found
+2025-10-15 18:08:55,158 - app.main - WARNING - HTTP Exception: 404 - Not Found
+2025-10-15 18:41:21,910 - app.main - WARNING - Validation error at /vote/cast: 1 field errors
+2025-10-17 07:04:36,886 - app.main - WARNING - HTTP Exception: 404 - Not Found
+2025-10-17 07:05:00,617 - app.main - WARNING - HTTP Exception: 404 - Not Found
