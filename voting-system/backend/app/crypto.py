@@ -30,15 +30,20 @@ def load_private_key_from_string(key_string: str, password: Union[bytes, None] =
     
     key_bytes = key_string.encode() if isinstance(key_string, str) else key_string
     
+    ssh_error = None
     try:
         return load_ssh_private_key(key_bytes, password=password)
-    except Exception as ssh_error:
-        pass
+    except Exception as e:
+        ssh_error = e
     
     try:
         return load_pem_private_key(key_bytes, password=password)
     except Exception as pem_error:
-        raise ValueError(f"Could not load private key. SSH error: {str(ssh_error)[:100]}. PEM error: {str(pem_error)[:100]}")
+        error_msg = f"Could not load private key."
+        if ssh_error:
+            error_msg += f" SSH error: {str(ssh_error)[:100]}"
+        error_msg += f" PEM error: {str(pem_error)[:100]}"
+        raise ValueError(error_msg)
 
 def encrypt_with_public_key(pubkey, plaintext: str) -> str:
     """Encrypt plaintext with RSA public key, return base64"""

@@ -8,12 +8,13 @@ import sys
 from app.database import engine, Base
 from app.routes import auth, vote, results, admin, voter_candidate
 from app.config import config  # Import our config
-
-# REMOVE THIS LINE - don't create tables immediately
-# Base.metadata.create_all(bind=engine)
+from app.models import Admin
+from app.utils import hash_password
+from sqlalchemy.orm import Session
+import os
+import uvicorn
 
 # Configure logging with correct path
-import os
 # Get the backend directory (where server runs from)
 current_dir = os.path.dirname(os.path.abspath(__file__))
 backend_dir = os.path.dirname(current_dir)
@@ -38,21 +39,22 @@ app = FastAPI(
     debug=config.DEBUG  # Use config setting
 )
 
-# CORS configuration
+# CORS configuration for HTTP development
 origins = [
     "http://localhost:3000",
-    "http://127.0.0.1:3000", 
+    "http://localhost:3001", 
+    "http://localhost:8080",
+    "http://127.0.0.1:3000",
+    "http://127.0.0.1:3001",
+    "http://127.0.0.1:8080",
     "http://frontend:3000",
-    "https://localhost:3000",      # Add HTTPS frontend
-    "https://127.0.0.1:3000",     # Add HTTPS frontend
-    "https://frontend:3000",       # Add HTTPS in Docker network
 ]
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"],
     allow_headers=["*"],
 )
 
@@ -74,7 +76,7 @@ async def global_exception_handler(request: Request, exc: Exception):
             "client": request.client.host if request.client else "unknown"
         }
     )
-    
+
     # Return generic error message to user
     return JSONResponse(
         status_code=500,
@@ -98,7 +100,7 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
             "client": request.client.host if request.client else "unknown"
         }
     )
-    
+
     return JSONResponse(
         status_code=exc.status_code,
         content={
@@ -123,7 +125,7 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
             "error_count": len(exc.errors())
         }
     )
-    
+
     return JSONResponse(
         status_code=422,
         content={
@@ -143,22 +145,81 @@ app.include_router(voter_candidate.router, tags=["Dashboard"])
 def root():
     return {"status": "OK", "message": "Voting System API is running."}
 
+@app.get("/health", tags=["Health"])
+def health_check():
+    return {"status": "healthy", "service": "voting-system-backend"}
+
+# Add CORS preflight and test endpoint
+@app.options("/{rest_of_path:path}")
+async def preflight_handler(request: Request, rest_of_path: str):
+    """Handle CORS preflight requests"""
+    return JSONResponse(
+        status_code=200,
+        content={"message": "CORS preflight"}
+    )
+
+@app.get("/cors-test")
+async def cors_test():
+    """Test endpoint to verify CORS is working"""
+    return {
+        "message": "CORS is configured correctly", 
+        "cors_origins": origins,
+        "status": "success"
+    }
+
 @app.on_event("startup")
 async def startup_event():
-    """Create database tables on startup - AFTER database is ready"""
+    """Create database tables and default admin user on startup"""
     try:
         # This will only run when the application starts, not when the module is imported
         Base.metadata.create_all(bind=engine)
         logger.info("✅ Database tables created successfully")
         print("✅ Database tables created successfully")
+        
+        # Create default admin user if it doesn't exist
+        with Session(engine) as db:
+            admin_email = os.getenv("ADMIN_USER", "admin@admin.com")
+            admin_password = os.getenv("ADMIN_PASS", "admin123")
+            
+            existing_admin = db.query(Admin).filter_by(email=admin_email).first()
+            if not existing_admin:
+                admin = Admin(
+                    email=admin_email,
+                    password_hash=hash_password(admin_password)
+                )
+                db.add(admin)
+                db.commit()
+                logger.info(f"✅ Default admin user created: {admin_email}")
+                print(f"✅ Default admin user created: {admin_email}")
+            else:
+                logger.info("✅ Admin user already exists")
+                print("✅ Admin user already exists")
+                
     except Exception as e:
         logger.error(f"❌ Failed to create database tables: {e}")
         print(f"❌ Failed to create database tables: {e}")
         # Don't raise the exception, just log it
-    
+
     logger.info(f"✅ FastAPI backend started in {config.ENVIRONMENT} mode")
     logger.info("📚 API Documentation: http://localhost:8080/docs")
-    logger.info("🔒 Security: Debug mode disabled, error handling enabled")
+    logger.info("🔒 Security: Error handling protection enabled")
     print(f"✅ FastAPI backend started in {config.ENVIRONMENT} mode")
     print("📚 API Documentation: http://localhost:8080/docs")
     print("🔒 Security: Error handling protection enabled")
+
+# SIMPLIFIED: Run HTTP server only
+def run_server():
+    """Run the FastAPI app on HTTP port 8000"""
+    print("🚀 Starting HTTP server on port 8000...")
+    print("🔧 Development mode: HTTP only (no SSL)")
+    uvicorn.run(
+        app, 
+        host="0.0.0.0", 
+        port=8000, 
+        log_level="info",
+        access_log=True
+    )
+
+# Run the server
+if __name__ == "__main__":
+    run_server()

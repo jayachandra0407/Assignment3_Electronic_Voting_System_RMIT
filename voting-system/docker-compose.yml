@@ -9,6 +9,8 @@
       MYSQL_PASSWORD: votingpass
     ports:
       - "3306:3306"
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql  # Add this line
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
       timeout: 5s
@@ -24,28 +26,26 @@
       SIGNATURE_PUBLIC_KEY_PATH: "/app/app/keys/digital_sign_pub.key"
       ADMIN_USER: "admin@admin.com"
       ADMIN_PASS: "admin123"
-      SSL_ENABLED: "true"
-      SSL_CERT_PATH: "/app/ssl/cert.pem"
-      SSL_KEY_PATH: "/app/ssl/key.pem"
+      # REMOVED SSL settings
     ports:
-      - "8443:8443"  # Backend HTTPS
+      - "8080:8000"  # HTTP only
     volumes:
       - ./backend/app:/app/app
-      - ./ssl:/app/ssl
+      # REMOVED SSL volume
     restart: unless-stopped
+    command: python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 
   frontend:
     build: ./frontend
     ports:
-      - "3000:3000"  # HTTP
-      - "3001:3001"  # HTTPS
+      - "3000:3000"  # HTTP only
+      # REMOVE HTTPS port 3001
     depends_on:
       - backend
     environment:
-      REACT_APP_API_URL: "https://localhost:8443"
-      HTTPS_ENABLED: "true"
-    volumes:
-      - ./ssl:/app/ssl
+      REACT_APP_API_URL: "http://localhost:8080"  # Changed to HTTP
+      # REMOVE HTTPS_ENABLED
+    # REMOVE SSL volume
     restart: unless-stopped
 
   keystore:
@@ -56,8 +56,7 @@
       - KEYSTORE_PASSWORD=ec123
     volumes:
       - keystore_data:/secure_keys
-    command: sh -c "echo 'Keystore container running. Access Restricted to EC.' && tail -f /dev/null"
+    command: sh -c "echo 'Keystore container running.' && tail -f /dev/null"
 
 volumes:
-  db_data:
   keystore_data:
