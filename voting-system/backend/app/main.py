@@ -63,13 +63,12 @@ app.add_middleware(
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
     """
-    Global handler for all unhandled exceptions
-    Prevents stack traces from being exposed to users
+    Global handler for all unhandled exceptions with CORS headers
     """
     # Log the detailed error internally
     logger.error(
         f"Internal Server Error: {str(exc)}",
-        exc_info=True,  # This includes the full stack trace in logs
+        exc_info=True,
         extra={
             "path": request.url.path,
             "method": request.method,
@@ -77,19 +76,27 @@ async def global_exception_handler(request: Request, exc: Exception):
         }
     )
 
-    # Return generic error message to user
+    # Add CORS headers to error response
+    headers = {
+        "Access-Control-Allow-Origin": request.headers.get("origin", "http://localhost:3000"),
+        "Access-Control-Allow-Credentials": "true", 
+        "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS, PATCH",
+        "Access-Control-Allow-Headers": "*",
+    }
+
     return JSONResponse(
         status_code=500,
         content={
             "error": "An internal server error occurred",
             "message": "Please try again later or contact support if the problem persists"
-        }
+        },
+        headers=headers
     )
 
 @app.exception_handler(StarletteHTTPException)
 async def http_exception_handler(request: Request, exc: StarletteHTTPException):
     """
-    Handler for HTTP exceptions (404, 403, etc.)
+    Handler for HTTP exceptions (404, 403, etc.) with CORS headers
     """
     # Log HTTP exceptions
     logger.warning(
@@ -101,12 +108,21 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
         }
     )
 
+    # Return JSON response with CORS headers
+    headers = {
+        "Access-Control-Allow-Origin": request.headers.get("origin", "http://localhost:3000"),
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS, PATCH",
+        "Access-Control-Allow-Headers": "*",
+    }
+
     return JSONResponse(
         status_code=exc.status_code,
         content={
             "error": f"HTTP {exc.status_code}",
             "message": str(exc.detail)
-        }
+        },
+        headers=headers
     )
 
 
@@ -179,7 +195,29 @@ async def startup_event():
         # Create default admin user if it doesn't exist
         with Session(engine) as db:
             admin_email = os.getenv("ADMIN_USER", "admin@admin.com")
-            admin_password = os.getenv("ADMIN_PASS", "admin123")
+            
+            # Generate strong admin password if not set in environment
+            admin_password = os.getenv("ADMIN_PASS")
+            if not admin_password:
+                # Import and generate strong password
+                from app.password_utils import generate_strong_password
+                admin_password = generate_strong_password()
+                print("🔐 GENERATED STRONG ADMIN PASSWORD")
+                print("⚠️  SAVE THIS PASSWORD SECURELY - IT WON'T BE SHOWN AGAIN!")
+                print(f"📧 Admin Email: {admin_email}")
+                print(f"🔑 Admin Password: {admin_password}")
+                print("🚫 This password will not be displayed again. Store it securely!")
+            else:
+                # Validate existing admin password meets complexity requirements
+                from app.password_utils import validate_password_complexity
+                is_valid, message = validate_password_complexity(admin_password)
+                if not is_valid:
+                    print(f"❌ WARNING: Admin password does not meet complexity requirements: {message}")
+                    print("❌ Please set a stronger ADMIN_PASS environment variable")
+                    # Generate a strong one anyway for security
+                    from app.password_utils import generate_strong_password
+                    admin_password = generate_strong_password()
+                    print(f"🔑 Using generated strong password instead: {admin_password}")
             
             existing_admin = db.query(Admin).filter_by(email=admin_email).first()
             if not existing_admin:

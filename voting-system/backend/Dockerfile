@@ -13,4 +13,4 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 # Use the startup script
-CMD ["python", "start_server.py"]
+# CMD ["python", "start_server.py"]

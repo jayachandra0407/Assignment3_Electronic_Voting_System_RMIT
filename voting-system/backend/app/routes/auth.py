@@ -1,11 +1,12 @@
-from fastapi import APIRouter, HTTPException, Depends, Request  # ADD Request import
+from fastapi import APIRouter, HTTPException, Depends, Request
 from pydantic import BaseModel, EmailStr
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app import models
 from app.utils import hash_password, verify_password
 from app.admin import is_election_ended
-from app.audit_service import AuditService  # ADD this import
+from app.audit_service import AuditService
+from app.password_utils import validate_password_complexity
 
 router = APIRouter()
 
@@ -21,15 +22,24 @@ class LoginSchema(BaseModel):
     password: str
 
 @router.post("/register")
-def register(data: RegisterSchema, request: Request, db: Session = Depends(get_db)):  # ADD request parameter
+def register(data: RegisterSchema, request: Request, db: Session = Depends(get_db)):
     """Register a new voter or candidate"""
 
     # Check if election has ended
     if is_election_ended(db):
-        AuditService.log_registration(db, data.email, data.role, "failure", request, "Election ended")
+        AuditService.log_registration(db, data.email, data.role, "failure", request)
         raise HTTPException(
             status_code=403,
             detail="Election has ended. Registration is closed."
+        )
+
+    # VALIDATE PASSWORD COMPLEXITY
+    is_valid, message = validate_password_complexity(data.password)
+    if not is_valid:
+        AuditService.log_registration(db, data.email, data.role, "failure", request)
+        raise HTTPException(
+            status_code=400,
+            detail=f"Password does not meet complexity requirements: {message}"
         )
 
     # Check if email already exists
@@ -37,19 +47,19 @@ def register(data: RegisterSchema, request: Request, db: Session = Depends(get_d
     existing_candidate = db.query(models.Candidate).filter_by(email=data.email).first()
 
     if existing_voter or existing_candidate:
-        AuditService.log_registration(db, data.email, data.role, "failure", request, "Email already registered")
+        AuditService.log_registration(db, data.email, data.role, "failure", request)
         raise HTTPException(status_code=400, detail="Email already registered")
 
     # Validate role
     if data.role.lower() not in ['voter', 'candidate']:
-        AuditService.log_registration(db, data.email, data.role, "failure", request, "Invalid role")
+        AuditService.log_registration(db, data.email, data.role, "failure", request)
         raise HTTPException(status_code=400, detail="Role must be 'voter' or 'candidate'")
 
     hashed = hash_password(data.password)
 
     if data.role.lower() == "candidate":
         if not data.symbol:
-            AuditService.log_registration(db, data.email, data.role, "failure", request, "Missing symbol")
+            AuditService.log_registration(db, data.email, data.role, "failure", request)
             raise HTTPException(status_code=400, detail="Candidates must provide a symbol URL")
 
         candidate = models.Candidate(
@@ -75,7 +85,7 @@ def register(data: RegisterSchema, request: Request, db: Session = Depends(get_d
         return {"message": "Voter registered successfully", "role": "voter"}
 
 @router.post("/login")
-def login(data: LoginSchema, request: Request, db: Session = Depends(get_db)):  # ADD request parameter
+def login(data: LoginSchema, request: Request, db: Session = Depends(get_db)):
     """Login for voters and candidates ONLY"""
 
     voter = db.query(models.Voter).filter(models.Voter.email == data.email).first()
@@ -109,7 +119,7 @@ def login(data: LoginSchema, request: Request, db: Session = Depends(get_db)):  
     raise HTTPException(status_code=404, detail="User not found")
 
 @router.post("/admin-login")
-def admin_login(data: LoginSchema, request: Request, db: Session = Depends(get_db)):  # ADD request parameter
+def admin_login(data: LoginSchema, request: Request, db: Session = Depends(get_db)):
     """Separate login endpoint for admin ONLY"""
 
     admin = db.query(models.Admin).filter(models.Admin.email == data.email).first()

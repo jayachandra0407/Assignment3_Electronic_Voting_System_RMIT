@@ -10,7 +10,7 @@
     ports:
       - "3306:3306"
     volumes:
-      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql  # Add this line
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
       timeout: 5s
@@ -19,33 +19,39 @@
   backend:
     build: ./backend
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     environment:
       DATABASE_URL: "mysql+pymysql://votinguser:votingpass@db:3306/votingdb"
       PUBLIC_KEY_PATH: "/app/app/keys/vote_encryption_pub.key"
       SIGNATURE_PUBLIC_KEY_PATH: "/app/app/keys/digital_sign_pub.key"
       ADMIN_USER: "admin@admin.com"
-      ADMIN_PASS: "admin123"
-      # REMOVED SSL settings
+      # REMOVED: ADMIN_PASS: "admin123"
     ports:
-      - "8080:8000"  # HTTP only
+      - "8080:8000"
     volumes:
       - ./backend/app:/app/app
-      # REMOVED SSL volume
     restart: unless-stopped
-    command: python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
-
+    command: >
+      sh -c "
+        echo 'Waiting for database to be ready...' &&
+        while ! nc -z db 3306; do
+          sleep 2
+        done &&
+        echo 'Database is ready! Starting backend...' &&
+        python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+      "
   frontend:
     build: ./frontend
     ports:
       - "3000:3000"  # HTTP only
-      # REMOVE HTTPS port 3001
+      # REMOVED HTTPS port 3001
     depends_on:
       - backend
     environment:
-      REACT_APP_API_URL: "http://localhost:8080"  # Changed to HTTP
-      # REMOVE HTTPS_ENABLED
-    # REMOVE SSL volume
+      REACT_APP_API_URL: "http://localhost:8080"  # HTTP
+      # REMOVED HTTPS_ENABLED
+    # REMOVED SSL volume
     restart: unless-stopped
 
   keystore:
