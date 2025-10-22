@@ -24,6 +24,8 @@
       SIGNATURE_PUBLIC_KEY_PATH: "/app/app/keys/digital_sign_pub.key"
       ADMIN_USER: "admin@admin.com"
       ADMIN_PASS: "admin123"
+      GMAIL_SENDER_EMAIL: "otp.aec@gmail.com"
+      GMAIL_APP_PASSWORD: "vzct trdb ifhh mgus"
       SSL_ENABLED: "true"
       SSL_CERT_PATH: "/app/ssl/cert.pem"
       SSL_KEY_PATH: "/app/ssl/key.pem"
@@ -31,8 +33,12 @@
       - "8443:8443"  # Backend HTTPS
     volumes:
       - ./backend/app:/app/app
+      - ./db/backup_db.sh:/backup_db.sh
+      - ./db/backups:/backups
       - ./ssl:/app/ssl
     restart: unless-stopped
+    # Add cron for nightly backup
+    command: sh -c "apt-get update && apt-get install -y cron && echo '0 0 * * * root bash /backup_db.sh' > /etc/cron.d/dbbackup && chmod 0644 /etc/cron.d/dbbackup && crontab /etc/cron.d/dbbackup && cron && uvicorn app.main:app --host 0.0.0.0 --port 8080"
 
   frontend:
     build: ./frontend
