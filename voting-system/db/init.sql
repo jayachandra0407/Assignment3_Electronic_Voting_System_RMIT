@@ -12,6 +12,15 @@ CREATE TABLE IF NOT EXISTS voters (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- recovery table for Voters
+CREATE TABLE IF NOT EXISTS recovery_voter (
+	id INT AUTO_INCREMENT PRIMARY KEY,
+	voter_email VARCHAR(255) NOT NULL, 
+    question VARCHAR(255) NOT NULL, 
+	answer_hash VARCHAR(255) NOT NULL,
+	FOREIGN KEY (voter_email) REFERENCES voter (email)
+);
+
 -- Candidates table
 CREATE TABLE IF NOT EXISTS candidates (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -22,6 +31,15 @@ CREATE TABLE IF NOT EXISTS candidates (
     has_voted BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+-- recovery table for Candidates
+CREATE TABLE IF NOT EXISTS recovery_candidate (
+	id INT AUTO_INCREMENT PRIMARY KEY
+	candidate_email INT NOT NULL,
+    question VARCHAR(255) NOT NULL, 
+	answer_hash VARCHAR(255) NOT NULL
+	FOREIGN KEY (candidate_email) REFERENCES candidate (email)
+	);
 
 -- Votes table (NO vote_hash column!)
 CREATE TABLE IF NOT EXISTS votes (
@@ -65,6 +83,17 @@ CREATE TABLE IF NOT EXISTS system_settings (
     setting_key VARCHAR(50) UNIQUE NOT NULL,
     setting_value VARCHAR(255),
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- One time code table for OTP login
+CREATE TABLE IF NOT EXISTS one_time_codes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    email VARCHAR(255) NOT NULL,
+    code_hash VARCHAR(255) NOT NULL,
+    used BOOLEAN DEFAULT FALSE,
+    expires_at TIMESTAMP NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX (email)
 );
 
 -- Insert default admin (email: admin@admin.com, password: admin123)

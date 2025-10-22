@@ -11,6 +11,13 @@ class Voter(Base):
     has_voted = Column(Boolean, default=False)
     created_at = Column(TIMESTAMP, server_default=func.now())
 
+class RecoveryVoter(Base):
+    __tablename__ = "recovery_voter"
+    id = Column(Integer, primary_key=True, index=True)
+    voter_email = Column(String(255), nullable=False, unique=True)
+    question = Column(String(255), nullable=False)
+    answer_hash = Column(String(255), nullable=False)
+
 class Candidate(Base):
     __tablename__ = "candidates"
     id = Column(Integer, primary_key=True, index=True)
@@ -21,6 +28,13 @@ class Candidate(Base):
     has_voted = Column(Boolean, default=False)
     created_at = Column(TIMESTAMP, server_default=func.now())
     votes = relationship("Result", back_populates="candidate")
+
+class RecoveryCandidate(Base):
+    __tablename__ = "recovery_candidate"
+    id = Column(Integer, primary_key=True, index=True)
+    candidate_email = Column(String(255), nullable=False, unique=True)
+    question = Column(String(255), nullable=False)
+    answer_hash = Column(String(255), nullable=False)
 
 class Vote(Base):
     __tablename__ = "votes"
@@ -59,3 +73,12 @@ class SystemSettings(Base):
     setting_key = Column(String(50), unique=True, nullable=False)
     setting_value = Column(String(255))
     updated_at = Column(TIMESTAMP, server_default=func.now(), onupdate=func.now())
+
+class OneTimeCode(Base):
+    __tablename__ = "one_time_codes"
+    id = Column(Integer, primary_key=True, index=True)
+    email = Column(String(255), nullable=False, index=True)
+    code_hash = Column(String(255), nullable=False)
+    used = Column(Boolean, default=False)
+    expires_at = Column(TIMESTAMP, nullable=False)
+    created_at = Column(TIMESTAMP, server_default=func.now())
