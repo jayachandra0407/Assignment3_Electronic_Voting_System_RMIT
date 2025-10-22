@@ -18,8 +18,7 @@
       <h4>📋 Registration Requirements</h4>
       <p>
         • Provide accurate personal information<br/>
-        • Choose a strong password (minimum 12 characters)<br/>
-        • Must include uppercase, lowercase, numbers, and special characters (!@#$%^&*)<br/>
+        • Choose a strong password (minimum 6 characters)<br/>
         • Candidates must provide a campaign symbol URL<br/>
         • Each email address can only register once
       </p>
@@ -38,7 +37,7 @@
       
       <label>
         Password
-        <input type="password" id="password" required minlength="12" placeholder="Minimum 12 characters with complexity" />
+        <input type="password" id="password" required minlength="6" placeholder="Minimum 6 characters" />
       </label>
 
       <label>
@@ -55,17 +54,6 @@
         Recovery Answer
         <input type="text" id="answer" required placeholder="Your answer" />
       </label>
-      
-      <!-- Password Requirements Indicator -->
-      <div id="passwordRequirements" style="font-size: 12px; margin: 5px 0 15px 0; padding: 10px; background: #f8f9fa; border-radius: 5px; display: none;">
-        <div style="font-weight: bold; margin-bottom: 5px;">Password must contain:</div>
-        <div id="reqLength" style="color: #dc3545;">❌ 12+ characters</div>
-        <div id="reqUppercase" style="color: #dc3545;">❌ Uppercase letter (A-Z)</div>
-        <div id="reqLowercase" style="color: #dc3545;">❌ Lowercase letter (a-z)</div>
-        <div id="reqNumber" style="color: #dc3545;">❌ Number (0-9)</div>
-        <div id="reqSpecial" style="color: #dc3545;">❌ Special character (!@#$%^&*)</div>
-        <div id="passwordStrength" style="margin-top: 8px; font-weight: bold;"></div>
-      </div>
       
       <label>
         Register As
@@ -86,7 +74,7 @@
         </p>
       </div>
       
-      <button type="submit" id="submitButton" style="margin-top: 10px;">Complete Registration</button>
+      <button type="submit" style="margin-top: 10px;">Complete Registration</button>
     </form>
     
     <div id="registerStatus"></div>
@@ -101,79 +89,6 @@
   </div>
 
   <script>
-    // Password validation function
-    function checkPasswordStrength(password) {
-      const requirements = {
-        length: password.length >= 12,
-        uppercase: /[A-Z]/.test(password),
-        lowercase: /[a-z]/.test(password),
-        number: /[0-9]/.test(password),
-        special: /[!@#$%^&*]/.test(password)
-      };
-      
-      const metCount = Object.values(requirements).filter(Boolean).length;
-      const strength = (metCount / 5) * 100;
-      
-      return { requirements, strength, metCount };
-    }
-
-    // Update password requirements display
-    function updatePasswordRequirements(password) {
-      const requirementsDiv = document.getElementById('passwordRequirements');
-      const { requirements, strength, metCount } = checkPasswordStrength(password);
-      
-      // Show requirements when user starts typing
-      if (password.length > 0) {
-        requirementsDiv.style.display = 'block';
-      } else {
-        requirementsDiv.style.display = 'none';
-      }
-      
-      // Update individual requirement status
-      document.getElementById('reqLength').style.color = requirements.length ? '#28a745' : '#dc3545';
-      document.getElementById('reqLength').innerHTML = requirements.length ? '✅ 12+ characters' : '❌ 12+ characters';
-      
-      document.getElementById('reqUppercase').style.color = requirements.uppercase ? '#28a745' : '#dc3545';
-      document.getElementById('reqUppercase').innerHTML = requirements.uppercase ? '✅ Uppercase letter (A-Z)' : '❌ Uppercase letter (A-Z)';
-      
-      document.getElementById('reqLowercase').style.color = requirements.lowercase ? '#28a745' : '#dc3545';
-      document.getElementById('reqLowercase').innerHTML = requirements.lowercase ? '✅ Lowercase letter (a-z)' : '❌ Lowercase letter (a-z)';
-      
-      document.getElementById('reqNumber').style.color = requirements.number ? '#28a745' : '#dc3545';
-      document.getElementById('reqNumber').innerHTML = requirements.number ? '✅ Number (0-9)' : '❌ Number (0-9)';
-      
-      document.getElementById('reqSpecial').style.color = requirements.special ? '#28a745' : '#dc3545';
-      document.getElementById('reqSpecial').innerHTML = requirements.special ? '✅ Special character (!@#$%^&*)' : '❌ Special character (!@#$%^&*)';
-      
-      // Update strength indicator
-      const strengthElement = document.getElementById('passwordStrength');
-      if (strength === 100) {
-        strengthElement.innerHTML = '✅ Strong password - All requirements met!';
-        strengthElement.style.color = '#28a745';
-      } else if (strength >= 60) {
-        strengthElement.innerHTML = `⚠️ Medium strength - ${metCount}/5 requirements met`;
-        strengthElement.style.color = '#ffc107';
-      } else {
-        strengthElement.innerHTML = `❌ Weak password - ${metCount}/5 requirements met`;
-        strengthElement.style.color = '#dc3545';
-      }
-      
-      // Enable/disable submit button based on password strength
-      const submitButton = document.getElementById('submitButton');
-      if (strength === 100) {
-        submitButton.disabled = false;
-        submitButton.style.opacity = '1';
-      } else {
-        submitButton.disabled = true;
-        submitButton.style.opacity = '0.6';
-      }
-    }
-
-    // Event listeners
-    document.getElementById('password').addEventListener('input', function(e) {
-      updatePasswordRequirements(e.target.value);
-    });
-
     document.getElementById('role').addEventListener('change', function() {
       const candidateFields = document.getElementById('candidateFields');
       if (this.value === 'candidate') {
@@ -222,12 +137,7 @@
         alert('Candidates must provide a symbol URL');
         return;
       }
-      // Final password validation
-      const { strength } = checkPasswordStrength(password);
-      if (strength !== 100) {
-        alert('Please ensure your password meets all complexity requirements');
-        return;
-      }
+      
       const payload = { name, email, password, role, symbol: role === 'candidate' ? symbol : '', question, answer };
       
       try {
@@ -254,10 +164,6 @@
           '<div class="error">❌ Network error. Please try again.</div>';
       }
     };
-
-    // Initialize submit button as disabled
-    document.getElementById('submitButton').disabled = true;
-    document.getElementById('submitButton').style.opacity = '0.6';
   </script>
 </body>
 </html>

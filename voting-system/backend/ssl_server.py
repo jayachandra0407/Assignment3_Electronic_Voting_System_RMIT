@@ -15,10 +15,10 @@ logger = logging.getLogger(__name__)
 def wait_for_database():
     """Wait for database to become available"""
     db_url = os.getenv("DATABASE_URL", "mysql+pymysql://votinguser:votingpass@db:3306/votingdb")
-
+    
     max_retries = 10
     retry_interval = 3
-
+    
     logger.info(f"Waiting for database at {db_url}...")
     
     for attempt in range(max_retries):
@@ -41,26 +41,26 @@ def wait_for_database():
 def start_server():
     # Wait for database before importing app
     logger.info("Starting server initialization...")
-
+    
     if not wait_for_database():
         logger.error("Failed to connect to database. Exiting.")
         return
-
+    
     # Now import and start the app
     logger.info("Database is ready, importing application...")
     from app.main import app
     import uvicorn
-
+    
     ssl_cert_path = os.getenv("SSL_CERT_PATH", "/app/ssl/cert.pem")
     ssl_key_path = os.getenv("SSL_KEY_PATH", "/app/ssl/key.pem")
-
+    
     ssl_enabled = os.getenv("SSL_ENABLED", "false").lower() == "true"
-
+    
     if ssl_enabled and os.path.exists(ssl_cert_path) and os.path.exists(ssl_key_path):
-        print("🔐 Starting backend with HTTPS on port 8443")
+        print("🔒 Starting backend with HTTPS on port 8443")
         print(f"   Certificate: {ssl_cert_path}")
         print(f"   Private Key: {ssl_key_path}")
-
+        
         # Use import string format for uvicorn
         uvicorn.run(
             "app.main:app",  # Import string format
@@ -72,10 +72,6 @@ def start_server():
         )
     else:
         print("🌐 Starting backend with HTTP on port 8080 (HTTPS not enabled or certificates not found)")
-        print(f"   SSL Enabled: {ssl_enabled}")
-        print(f"   Cert exists: {os.path.exists(ssl_cert_path)}")
-        print(f"   Key exists: {os.path.exists(ssl_key_path)}")
-        
         # Use import string format for uvicorn
         uvicorn.run(
             "app.main:app",  # Import string format

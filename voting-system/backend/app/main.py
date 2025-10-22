@@ -8,13 +8,12 @@ import sys
 from app.database import engine, Base
 from app.routes import auth, vote, results, admin, voter_candidate, password_recovery
 from app.config import config  # Import our config
-from app.models import Admin
-from app.utils import hash_password
-from sqlalchemy.orm import Session
-import os
-import uvicorn
+
+# REMOVE THIS LINE - don't create tables immediately
+# Base.metadata.create_all(bind=engine)
 
 # Configure logging with correct path
+import os
 # Get the backend directory (where server runs from)
 current_dir = os.path.dirname(os.path.abspath(__file__))
 backend_dir = os.path.dirname(current_dir)
@@ -39,22 +38,21 @@ app = FastAPI(
     debug=config.DEBUG  # Use config setting
 )
 
-# CORS configuration for HTTP development
+# CORS configuration
 origins = [
     "http://localhost:3000",
-    "http://localhost:3001", 
-    "http://localhost:8080",
-    "http://127.0.0.1:3000",
-    "http://127.0.0.1:3001",
-    "http://127.0.0.1:8080",
+    "http://127.0.0.1:3000", 
     "http://frontend:3000",
+    "https://localhost:3000",      # Add HTTPS frontend
+    "https://127.0.0.1:3000",     # Add HTTPS frontend
+    "https://frontend:3000",       # Add HTTPS in Docker network
 ]
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"],
+    allow_methods=["*"],
     allow_headers=["*"],
 )
 
@@ -63,40 +61,33 @@ app.add_middleware(
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
     """
-    Global handler for all unhandled exceptions with CORS headers
+    Global handler for all unhandled exceptions
+    Prevents stack traces from being exposed to users
     """
     # Log the detailed error internally
     logger.error(
         f"Internal Server Error: {str(exc)}",
-        exc_info=True,
+        exc_info=True,  # This includes the full stack trace in logs
         extra={
             "path": request.url.path,
             "method": request.method,
             "client": request.client.host if request.client else "unknown"
         }
     )
-
-    # Add CORS headers to error response
-    headers = {
-        "Access-Control-Allow-Origin": request.headers.get("origin", "http://localhost:3000"),
-        "Access-Control-Allow-Credentials": "true", 
-        "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS, PATCH",
-        "Access-Control-Allow-Headers": "*",
-    }
-
+    
+    # Return generic error message to user
     return JSONResponse(
         status_code=500,
         content={
             "error": "An internal server error occurred",
             "message": "Please try again later or contact support if the problem persists"
-        },
-        headers=headers
+        }
     )
 
 @app.exception_handler(StarletteHTTPException)
 async def http_exception_handler(request: Request, exc: StarletteHTTPException):
     """
-    Handler for HTTP exceptions (404, 403, etc.) with CORS headers
+    Handler for HTTP exceptions (404, 403, etc.)
     """
     # Log HTTP exceptions
     logger.warning(
@@ -107,22 +98,13 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
             "client": request.client.host if request.client else "unknown"
         }
     )
-
-    # Return JSON response with CORS headers
-    headers = {
-        "Access-Control-Allow-Origin": request.headers.get("origin", "http://localhost:3000"),
-        "Access-Control-Allow-Credentials": "true",
-        "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS, PATCH",
-        "Access-Control-Allow-Headers": "*",
-    }
-
+    
     return JSONResponse(
         status_code=exc.status_code,
         content={
             "error": f"HTTP {exc.status_code}",
             "message": str(exc.detail)
-        },
-        headers=headers
+        }
     )
 
 
@@ -141,7 +123,7 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
             "error_count": len(exc.errors())
         }
     )
-
+    
     return JSONResponse(
         status_code=422,
         content={
@@ -163,103 +145,22 @@ app.include_router(password_recovery.router, prefix="/password_recovery", tags=[
 def root():
     return {"status": "OK", "message": "Voting System API is running."}
 
-@app.get("/health", tags=["Health"])
-def health_check():
-    return {"status": "healthy", "service": "voting-system-backend"}
-
-# Add CORS preflight and test endpoint
-@app.options("/{rest_of_path:path}")
-async def preflight_handler(request: Request, rest_of_path: str):
-    """Handle CORS preflight requests"""
-    return JSONResponse(
-        status_code=200,
-        content={"message": "CORS preflight"}
-    )
-
-@app.get("/cors-test")
-async def cors_test():
-    """Test endpoint to verify CORS is working"""
-    return {
-        "message": "CORS is configured correctly", 
-        "cors_origins": origins,
-        "status": "success"
-    }
-
 @app.on_event("startup")
 async def startup_event():
-    """Create database tables and default admin user on startup"""
+    """Create database tables on startup - AFTER database is ready"""
     try:
         # This will only run when the application starts, not when the module is imported
         Base.metadata.create_all(bind=engine)
         logger.info("✅ Database tables created successfully")
         print("✅ Database tables created successfully")
-        
-        # Create default admin user if it doesn't exist
-        with Session(engine) as db:
-            admin_email = os.getenv("ADMIN_USER", "admin@admin.com")
-            
-            # Generate strong admin password if not set in environment
-            admin_password = os.getenv("ADMIN_PASS")
-            if not admin_password:
-                # Import and generate strong password
-                from app.password_utils import generate_strong_password
-                admin_password = generate_strong_password()
-                print("🔐 GENERATED STRONG ADMIN PASSWORD")
-                print("⚠️  SAVE THIS PASSWORD SECURELY - IT WON'T BE SHOWN AGAIN!")
-                print(f"📧 Admin Email: {admin_email}")
-                print(f"🔑 Admin Password: {admin_password}")
-                print("🚫 This password will not be displayed again. Store it securely!")
-            else:
-                # Validate existing admin password meets complexity requirements
-                from app.password_utils import validate_password_complexity
-                is_valid, message = validate_password_complexity(admin_password)
-                if not is_valid:
-                    print(f"❌ WARNING: Admin password does not meet complexity requirements: {message}")
-                    print("❌ Please set a stronger ADMIN_PASS environment variable")
-                    # Generate a strong one anyway for security
-                    from app.password_utils import generate_strong_password
-                    admin_password = generate_strong_password()
-                    print(f"🔑 Using generated strong password instead: {admin_password}")
-            
-            existing_admin = db.query(Admin).filter_by(email=admin_email).first()
-            if not existing_admin:
-                admin = Admin(
-                    email=admin_email,
-                    password_hash=hash_password(admin_password)
-                )
-                db.add(admin)
-                db.commit()
-                logger.info(f"✅ Default admin user created: {admin_email}")
-                print(f"✅ Default admin user created: {admin_email}")
-            else:
-                logger.info("✅ Admin user already exists")
-                print("✅ Admin user already exists")
-                
     except Exception as e:
         logger.error(f"❌ Failed to create database tables: {e}")
         print(f"❌ Failed to create database tables: {e}")
         # Don't raise the exception, just log it
-
+    
     logger.info(f"✅ FastAPI backend started in {config.ENVIRONMENT} mode")
     logger.info("📚 API Documentation: http://localhost:8080/docs")
-    logger.info("🔒 Security: Error handling protection enabled")
+    logger.info("🔒 Security: Debug mode disabled, error handling enabled")
     print(f"✅ FastAPI backend started in {config.ENVIRONMENT} mode")
     print("📚 API Documentation: http://localhost:8080/docs")
     print("🔒 Security: Error handling protection enabled")
-
-# SIMPLIFIED: Run HTTP server only
-def run_server():
-    """Run the FastAPI app on HTTP port 8000"""
-    print("🚀 Starting HTTP server on port 8000...")
-    print("🔧 Development mode: HTTP only (no SSL)")
-    uvicorn.run(
-        app, 
-        host="0.0.0.0", 
-        port=8000, 
-        log_level="info",
-        access_log=True
-    )
-
-# Run the server
-if __name__ == "__main__":
-    run_server()
