@@ -1,6 +1,4 @@
-﻿version: '3.8'
-
-services:
+﻿services:
   db:
     image: mysql:8
     restart: always
@@ -11,9 +9,6 @@ services:
       MYSQL_PASSWORD: votingpass
     ports:
       - "3306:3306"
-    volumes:
-      - db_data:/var/lib/mysql
-      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
       timeout: 5s
@@ -22,29 +17,37 @@ services:
   backend:
     build: ./backend
     depends_on:
-      db:
-        condition: service_healthy
+      - db
     environment:
       DATABASE_URL: "mysql+pymysql://votinguser:votingpass@db:3306/votingdb"
       PUBLIC_KEY_PATH: "/app/app/keys/vote_encryption_pub.key"
       SIGNATURE_PUBLIC_KEY_PATH: "/app/app/keys/digital_sign_pub.key"
       ADMIN_USER: "admin@admin.com"
       ADMIN_PASS: "admin123"
+      SSL_ENABLED: "true"
+      SSL_CERT_PATH: "/app/ssl/cert.pem"
+      SSL_KEY_PATH: "/app/ssl/key.pem"
     ports:
-      - "8080:8080"
+      - "8443:8443"  # Backend HTTPS
     volumes:
       - ./backend/app:/app/app
+      - ./ssl:/app/ssl
     restart: unless-stopped
 
   frontend:
     build: ./frontend
     ports:
-      - "3000:3000"
+      - "3000:3000"  # HTTP
+      - "3001:3001"  # HTTPS
     depends_on:
       - backend
+    environment:
+      REACT_APP_API_URL: "https://localhost:8443"
+      HTTPS_ENABLED: "true"
+    volumes:
+      - ./ssl:/app/ssl
     restart: unless-stopped
 
-  # Secure keystore container - EC (Election Commissioner) access only
   keystore:
     image: alpine:latest
     container_name: voting-keystore
@@ -53,8 +56,7 @@ services:
       - KEYSTORE_PASSWORD=ec123
     volumes:
       - keystore_data:/secure_keys
-    command: sh -c "echo 'Keystore container running. Access restricted to EC.' && tail -f /dev/null"
-    # No exposed ports - access only via docker exec
+    command: sh -c "echo 'Keystore container running. Access Restricted to EC.' && tail -f /dev/null"
 
 volumes:
   db_data:
