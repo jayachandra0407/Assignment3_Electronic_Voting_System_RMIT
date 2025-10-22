@@ -1,6 +1,4 @@
-﻿version: '3.8'
-
-services:
+﻿services:
   db:
     image: mysql:8
     restart: always
@@ -11,9 +9,6 @@ services:
       MYSQL_PASSWORD: votingpass
     ports:
       - "3306:3306"
-    volumes:
-      - db_data:/var/lib/mysql
-      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
       timeout: 5s
@@ -22,8 +17,7 @@ services:
   backend:
     build: ./backend
     depends_on:
-      db:
-        condition: service_healthy
+      - db
     environment:
       DATABASE_URL: "mysql+pymysql://votinguser:votingpass@db:3306/votingdb"
       PUBLIC_KEY_PATH: "/app/app/keys/vote_encryption_pub.key"
@@ -32,12 +26,16 @@ services:
       ADMIN_PASS: "admin123"
       GMAIL_SENDER_EMAIL: "otp.aec@gmail.com"
       GMAIL_APP_PASSWORD: "vzct trdb ifhh mgus"
+      SSL_ENABLED: "true"
+      SSL_CERT_PATH: "/app/ssl/cert.pem"
+      SSL_KEY_PATH: "/app/ssl/key.pem"
     ports:
-      - "8080:8080"
+      - "8443:8443"  # Backend HTTPS
     volumes:
       - ./backend/app:/app/app
       - ./db/backup_db.sh:/backup_db.sh
       - ./db/backups:/backups
+      - ./ssl:/app/ssl
     restart: unless-stopped
     # Add cron for nightly backup
     command: sh -c "apt-get update && apt-get install -y cron && echo '0 0 * * * root bash /backup_db.sh' > /etc/cron.d/dbbackup && chmod 0644 /etc/cron.d/dbbackup && crontab /etc/cron.d/dbbackup && cron && uvicorn app.main:app --host 0.0.0.0 --port 8080"
@@ -45,12 +43,17 @@ services:
   frontend:
     build: ./frontend
     ports:
-      - "3000:3000"
+      - "3000:3000"  # HTTP
+      - "3001:3001"  # HTTPS
     depends_on:
       - backend
+    environment:
+      REACT_APP_API_URL: "https://localhost:8443"
+      HTTPS_ENABLED: "true"
+    volumes:
+      - ./ssl:/app/ssl
     restart: unless-stopped
 
-  # Secure keystore container - EC (Election Commissioner) access only
   keystore:
     image: alpine:latest
     container_name: voting-keystore
@@ -59,8 +62,7 @@ services:
       - KEYSTORE_PASSWORD=ec123
     volumes:
       - keystore_data:/secure_keys
-    command: sh -c "echo 'Keystore container running. Access restricted to EC.' && tail -f /dev/null"
-    # No exposed ports - access only via docker exec
+    command: sh -c "echo 'Keystore container running. Access Restricted to EC.' && tail -f /dev/null"
 
 volumes:
   db_data:
