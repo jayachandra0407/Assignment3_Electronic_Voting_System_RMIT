@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Depends, Query
+from fastapi import APIRouter, HTTPException, Depends, Request, Query  # ADD Request import
 from pydantic import BaseModel, EmailStr
 from sqlalchemy.orm import Session
 from datetime import datetime, timedelta
@@ -7,6 +7,7 @@ from app.database import get_db
 from app import models
 from app.utils import hash_password, verify_password, hash_answer, hash_password as hash_otp, verify_password as verify_otp, send_otp_via_email 
 from app.admin import is_election_ended
+from app.audit_service import AuditService  # ADD this import
 from app.models import OneTimeCode
 
 router = APIRouter()
@@ -42,25 +43,28 @@ def generate_otp_code() -> str:
 
 
 @router.post("/register")
-def register(data: RegisterSchema, db: Session = Depends(get_db)):
+def register(data: RegisterSchema, request: Request, db: Session = Depends(get_db)):  # ADD request parameter
     """Register a new voter or candidate"""
-    
+
     # Check if election has ended
     if is_election_ended(db):
+        AuditService.log_registration(db, data.email, data.role, "failure", request, "Election ended")
         raise HTTPException(
-            status_code=403, 
+            status_code=403,
             detail="Election has ended. Registration is closed."
         )
-    
+
     # Check if email already exists
     existing_voter = db.query(models.Voter).filter_by(email=data.email).first()
     existing_candidate = db.query(models.Candidate).filter_by(email=data.email).first()
-    
+
     if existing_voter or existing_candidate:
+        AuditService.log_registration(db, data.email, data.role, "failure", request, "Email already registered")
         raise HTTPException(status_code=400, detail="Email already registered")
 
     # Validate role
     if data.role.lower() not in ['voter', 'candidate']:
+        AuditService.log_registration(db, data.email, data.role, "failure", request, "Invalid role")
         raise HTTPException(status_code=400, detail="Role must be 'voter' or 'candidate'")
 
     # Validate password length and complexity
@@ -73,16 +77,18 @@ def register(data: RegisterSchema, db: Session = Depends(get_db)):
 
     if data.role.lower() == "candidate":
         if not data.symbol:
+            AuditService.log_registration(db, data.email, data.role, "failure", request, "Missing symbol")
             raise HTTPException(status_code=400, detail="Candidates must provide a symbol URL")
-        
+
         candidate = models.Candidate(
-            name=data.name, 
-            email=data.email, 
-            password_hash=hashed, 
+            name=data.name,
+            email=data.email,
+            password_hash=hashed,
             symbol=data.symbol
         )
         db.add(candidate)
         db.commit()
+        AuditService.log_registration(db, data.email, "candidate", "success", request)
 
         # Add recovery info for candidate
         recovery_candidate = models.RecoveryCandidate(
@@ -97,12 +103,13 @@ def register(data: RegisterSchema, db: Session = Depends(get_db)):
     else:
         voter = models.Voter(
             name=data.name, 
-            email=data.email, 
-            password_hash=hashed, 
+            email=data.email,
+            password_hash=hashed,
             has_voted=False
         )
         db.add(voter)
         db.commit()
+        AuditService.log_registration(db, data.email, "voter", "success", request)
 
         # Add recovery info for voter
         recovery_voter = models.RecoveryVoter(
@@ -116,48 +123,56 @@ def register(data: RegisterSchema, db: Session = Depends(get_db)):
         return {"message": "Voter registered successfully", "role": "voter"}
 
 @router.post("/login")
-def login(data: LoginSchema, db: Session = Depends(get_db)):
+def login(data: LoginSchema, request: Request, db: Session = Depends(get_db)):  # ADD request parameter
     """Login for voters and candidates ONLY"""
-    
+
     voter = db.query(models.Voter).filter(models.Voter.email == data.email).first()
     if voter:
         if verify_password(data.password, voter.password_hash):
+            AuditService.log_login_attempt(db, data.email, "success", request)
             return {
-                "message": "ok", 
-                "role": "voter", 
-                "email": voter.email, 
+                "message": "ok",
+                "role": "voter",
+                "email": voter.email,
                 "name": voter.name
             }
+        AuditService.log_login_attempt(db, data.email, "failure", request)
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
     candidate = db.query(models.Candidate).filter(models.Candidate.email == data.email).first()
     if candidate:
         if verify_password(data.password, candidate.password_hash):
+            AuditService.log_login_attempt(db, data.email, "success", request)
             return {
-                "message": "ok", 
-                "role": "candidate", 
+                "message": "ok",
+                "role": "candidate",
                 "email": candidate.email, 
-                "name": candidate.name, 
+                "name": candidate.name,
                 "symbol": candidate.symbol
             }
+        AuditService.log_login_attempt(db, data.email, "failure", request)
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
+    AuditService.log_failed_auth(db, data.email, "User not found", request)
     raise HTTPException(status_code=404, detail="User not found")
 
 @router.post("/admin-login")
-def admin_login(data: LoginSchema, db: Session = Depends(get_db)):
+def admin_login(data: LoginSchema, request: Request, db: Session = Depends(get_db)):  # ADD request parameter
     """Separate login endpoint for admin ONLY"""
-    
+
     admin = db.query(models.Admin).filter(models.Admin.email == data.email).first()
-    
+
     if not admin:
+        AuditService.log_failed_auth(db, data.email, "Admin account not found", request)
         raise HTTPException(status_code=404, detail="Admin account not found")
-    
+
     if not verify_password(data.password, admin.password_hash):
+        AuditService.log_login_attempt(db, data.email, "failure", request)
         raise HTTPException(status_code=401, detail="Invalid admin credentials")
-    
+
+    AuditService.log_login_attempt(db, data.email, "success", request)
     return {
-        "message": "ok", 
+        "message": "ok",
         "role": "admin", 
         "email": admin.email,
         "name": "Administrator"
