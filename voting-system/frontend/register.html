@@ -40,6 +40,21 @@
         Password
         <input type="password" id="password" required minlength="12" placeholder="Minimum 12 characters with complexity" />
       </label>
+
+      <label>
+        Recovery Question
+        <select id="question" required>
+          <option value="">-- Select a Recovery Question --</option>
+          <option value="pet">What is the name of your first pet?</option>
+          <option value="school">What is the name of your primary school?</option>
+          <option value="city">In what city were you born?</option>
+          <option value="food">What is your favorite food?</option>
+        </select>
+      </label>
+      <label>
+        Recovery Answer
+        <input type="text" id="answer" required placeholder="Your answer" />
+      </label>
       
       <!-- Password Requirements Indicator -->
       <div id="passwordRequirements" style="font-size: 12px; margin: 5px 0 15px 0; padding: 10px; background: #f8f9fa; border-radius: 5px; display: none;">
@@ -178,7 +193,26 @@
       const password = document.getElementById('password').value;
       const role = document.getElementById('role').value;
       const symbol = document.getElementById('symbol').value.trim();
+      const question = document.getElementById('question').value;
+      const answer = document.getElementById('answer').value.trim();
       
+      if (password.length < 6) {
+        document.getElementById('registerStatus').innerHTML = 
+          '<div class="error">❌ Password must be at least 6 characters long.</div>';
+        return;
+      }
+
+      // Password complexity check
+      const hasUpper = /[A-Z]/.test(password);
+      const hasLower = /[a-z]/.test(password);
+      const hasNumber = /[0-9]/.test(password);
+      const hasSymbol = /[^A-Za-z0-9]/.test(password);
+      if (!(hasUpper && hasLower && hasNumber && hasSymbol)) {
+        document.getElementById('registerStatus').innerHTML = 
+          '<div class="error">❌ Password must contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 symbol.</div>';
+        return;
+      }
+
       if (!role) {
         alert('Please select your role');
         return;
@@ -188,15 +222,13 @@
         alert('Candidates must provide a symbol URL');
         return;
       }
-      
       // Final password validation
       const { strength } = checkPasswordStrength(password);
       if (strength !== 100) {
         alert('Please ensure your password meets all complexity requirements');
         return;
       }
-      
-      const payload = { name, email, password, role, symbol: role === 'candidate' ? symbol : '' };
+      const payload = { name, email, password, role, symbol: role === 'candidate' ? symbol : '', question, answer };
       
       try {
         const res = await fetch(window.API_BASE + '/auth/register', {

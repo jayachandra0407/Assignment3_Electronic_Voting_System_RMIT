@@ -1,4 +1,4 @@
-﻿from fastapi import FastAPI, Request, HTTPException
+from fastapi import FastAPI, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
@@ -6,7 +6,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 import logging
 import sys
 from app.database import engine, Base
-from app.routes import auth, vote, results, admin, voter_candidate
+from app.routes import auth, vote, results, admin, voter_candidate, password_recovery
 from app.config import config  # Import our config
 from app.models import Admin
 from app.utils import hash_password
@@ -156,6 +156,8 @@ app.include_router(vote.router, prefix="/vote", tags=["Voting"])
 app.include_router(results.router, tags=["Results"])
 app.include_router(admin.router, prefix="/admin", tags=["Admin"])
 app.include_router(voter_candidate.router, tags=["Dashboard"])
+app.include_router(password_recovery.router, prefix="/password_recovery", tags=["Password Recovery"])
+
 
 @app.get("/", tags=["Health"])
 def root():
