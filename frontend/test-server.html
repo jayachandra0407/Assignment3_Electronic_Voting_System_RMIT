@@ -1,0 +1,18 @@
+# Create test file to verify server is working
+@"
+<html>
+<body>
+    <h1 style='color: red;'>TEST FILE - If you see this, server is working</h1>
+    <div id='debug' style='background: green; color: white; padding: 10px;'>
+        ✅ SERVER IS SERVING THIS FILE
+    </div>
+    <script>
+        console.log('=== TEST SCRIPT EXECUTING ===');
+        window.testFunc = function() { 
+            return 'SUCCESS - Test function working'; 
+        };
+        console.log('testFunc available:', typeof testFunc);
+    </script>
+</body>
+</html>
+"@ | Out-File -FilePath "test-server.html" -Encoding utf8

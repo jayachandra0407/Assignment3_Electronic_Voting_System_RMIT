@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cast Your Vote</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="config.js"></script>
+  <script src="session.js"></script>
+  <style>
+    .candidate-card {
+      display: flex;
+      align-items: center;
+      padding: 20px;
+      margin: 15px 0;
+      background: #f8fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    
+    .candidate-card:hover {
+      background: #f1f5f9;
+      border-color: #3b82f6;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
+    }
+    
+    .candidate-card.selected {
+      background: #dbeafe;
+      border-color: #2563eb;
+      border-width: 3px;
+    }
+    
+    .candidate-symbol {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      object-fit: cover;
+      margin-right: 20px;
+      border: 3px solid #e2e8f0;
+      flex-shrink: 0;
+    }
+    
+    .candidate-info {
+      flex: 1;
+    }
+    
+    .candidate-name {
+      font-size: 20px;
+      font-weight: bold;
+      color: #1e3a8a;
+      margin-bottom: 5px;
+    }
+    
+    .candidate-email {
+      font-size: 14px;
+      color: #64748b;
+    }
+    
+    .radio-wrapper {
+      margin-left: auto;
+      padding-left: 20px;
+    }
+    
+    .radio-wrapper input[type="radio"] {
+      width: 24px;
+      height: 24px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="container" style="max-width: 700px;">
+    <h2>🗳️ Cast Your Vote</h2>
+    <p style="color: #64748b; margin-bottom: 20px; text-align: center;">
+      Select your preferred candidate below and submit your vote
+    </p>
+    
+    <div id="candidateList" style="margin-bottom: 20px;"></div>
+    
+    <button id="submitVoteBtn" style="width: 100%; padding: 15px; font-size: 18px; font-weight: bold;">
+      Submit My Vote
+    </button>
+    
+    <div id="voteStatus" style="margin-top: 15px;"></div>
+    
+    <p style="margin-top: 20px; text-align: center;">
+      <a href="javascript:history.back()">← Back to Dashboard</a>
+    </p>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script src="session.js"></script>
+  <script>
+    // Session protection
+    (function() {
+      const session = SessionManager.getSession();
+      
+      if (!session.email || !session.role) {
+        alert("Please login first to cast your vote");
+        SessionManager.clearSession();
+        window.location.replace("login.html");
+        throw new Error("No session");
+      }
+      
+      if (session.role === 'admin') {
+        alert("Admins cannot vote");
+        window.location.replace("admin-dashboard.html");
+        throw new Error("Admin cannot vote");
+      }
+    })();
+    
+    const session = SessionManager.getSession();
+    const userEmail = session.email;
+    const userRole = session.role;
+
+    async function loadCandidates() {
+      try {
+        const res = await fetch(window.API_BASE + "/candidates");
+        const candidates = await res.json();
+        
+        if (candidates.length === 0) {
+          document.getElementById("candidateList").innerHTML = 
+            '<p style="color: #dc2626; text-align: center;">No candidates available yet.</p>';
+          document.getElementById("submitVoteBtn").disabled = true;
+          return;
+        }
+        
+        const list = document.getElementById("candidateList");
+        list.innerHTML = candidates.map(c => `
+          <label class="candidate-card" data-candidate-id="${c.id}">
+            <img class="candidate-symbol" 
+                 src="${c.symbol}" 
+                 alt="${c.name}" 
+                 onerror="this.src='https://via.placeholder.com/80/3b82f6/ffffff?text=${c.name.charAt(0)}'" />
+            <div class="candidate-info">
+              <div class="candidate-name">${c.name}</div>
+              <div class="candidate-email">${c.email}</div>
+            </div>
+            <div class="radio-wrapper">
+              <input type="radio" name="candidate" value="${c.id}" />
+            </div>
+          </label>
+        `).join('');
+        
+        // Add click handlers
+        document.querySelectorAll('.candidate-card').forEach(card => {
+          card.addEventListener('click', function() {
+            // Remove selected class from all cards
+            document.querySelectorAll('.candidate-card').forEach(c => c.classList.remove('selected'));
+            // Add to clicked card
+            this.classList.add('selected');
+            // Check the radio button
+            this.querySelector('input[type="radio"]').checked = true;
+          });
+        });
+        
+      } catch (error) {
+        document.getElementById("candidateList").innerHTML = 
+          '<p style="color: #dc2626; text-align: center;">Failed to load candidates. Please refresh the page.</p>';
+      }
+    }
+    
+    loadCandidates();
+
+    document.getElementById("submitVoteBtn").onclick = async () => {
+      const selected = document.querySelector('input[name="candidate"]:checked');
+      if (!selected) {
+        alert("Please select a candidate");
+        return;
+      }
+      
+      const candidateId = parseInt(selected.value);
+      
+      try {
+        const res = await fetch(window.API_BASE + "/vote/cast", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ 
+            voter_email: userEmail, 
+            candidate_id: candidateId 
+          }),
+        });
+        
+        const json = await res.json();
+        
+        if (res.ok) {
+          document.getElementById("voteStatus").innerHTML = 
+            '<div style="background: #dcfce7; padding: 20px; border-radius: 8px; text-align: center;"><p style="color: #059669; font-size: 20px; font-weight: bold; margin: 0;">✅ Thank you for voting!</p><p style="color: #15803d; margin-top: 10px;">Your vote has been securely recorded.</p></div>';
+          
+          document.getElementById("submitVoteBtn").disabled = true;
+          document.getElementById("submitVoteBtn").textContent = "✅ Vote Submitted";
+          document.getElementById("submitVoteBtn").style.background = "#9ca3af";
+          
+          document.querySelectorAll('input[name="candidate"]').forEach(el => el.disabled = true);
+          document.querySelectorAll('.candidate-card').forEach(el => el.style.cursor = "default");
+          
+          // Confetti celebration
+          confetti({
+            particleCount: 150,
+            spread: 100,
+            origin: { y: 0.6 }
+          });
+          
+          // Redirect to dashboard after 3 seconds
+          setTimeout(() => {
+            SessionManager.redirectToDashboard(userRole);
+          }, 3000);
+        } else {
+          document.getElementById("voteStatus").innerHTML = 
+            `<div style="background: #fee2e2; padding: 15px; border-radius: 8px;"><p style="color: #dc2626; margin: 0;">❌ ${json.detail || 'Vote failed'}</p></div>`;
+        }
+      } catch (error) {
+        document.getElementById("voteStatus").innerHTML = 
+          '<div style="background: #fee2e2; padding: 15px; border-radius: 8px;"><p style="color: #dc2626; margin: 0;">❌ Network error. Please try again.</p></div>';
+      }
+    };
+  </script>
+</body>
+</html>

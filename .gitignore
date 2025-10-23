@@ -1,0 +1,116 @@
+﻿# ============ CRITICAL SECURITY - NEVER COMMIT THESE ============
+
+# Private Keys (MOST IMPORTANT)
+backend/app/keys/*_private.key
+backend/app/keys/my_ssh_key
+backend/app/keys/digital_sign_private.key
+backend/app/keys/vote_encryption_private.key
+*.pem
+*.key
+!backend/app/keys/*_pub.key
+!backend/app/keys/*.pub
+
+# SSL Certificates
+ssl/*.key
+ssl/*.pem
+ssl/cert.pem
+ssl/key.pem
+
+# Environment Variables
+.env
+.env.local
+.env.*.local
+.env.production
+.env.development
+
+# Docker Secrets
+docker-compose.override.yml
+secrets/
+
+# ============ DATABASE ============
+*.db
+*.sqlite
+*.sqlite3
+db_data/
+**/db_data/
+backups/
+*.sql.gz
+*.sql.backup
+
+# ============ PYTHON ============
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+*.egg-info/
+dist/
+build/
+*.whl
+
+# ============ NODE/FRONTEND ============
+node_modules/
+npm-debug.log
+yarn-error.log
+yarn.log
+package-lock.json
+.pnp
+.pnp.js
+
+# ============ LOGS ============
+*.log
+logs/
+*.log.*
+app_errors.log
+
+# ============ IDE/EDITOR ============
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+*.code-workspace
+
+# ============ OPERATING SYSTEM ============
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+
+# ============ BACKUP FILES ============
+*.bak
+*.backup
+*backup*
+*.old
+*.orig
+*.tmp
+
+# ============ TEST FILES ============
+test_*.py
+*_test.py
+test/
+tests/__pycache__/
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# ============ DOCKER ============
+*.pid
+*.seed
+*.pid.lock
+
+# ============ MISC ============
+.cache
+.temp
+temp/
+tmp/
