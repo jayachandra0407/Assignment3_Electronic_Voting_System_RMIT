@@ -3,10 +3,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
+
 import logging
 import sys
 from app.database import engine, Base
-from app.routes import auth, vote, results, admin, voter_candidate, password_recovery
+from app.routes import auth, vote, results, admin, voter_candidate, password_recovery, ec
 from app.config import config  # Import our config
 from app.models import Admin
 from app.utils import hash_password
@@ -39,15 +40,18 @@ app = FastAPI(
     debug=config.DEBUG  # Use config setting
 )
 
-# CORS configuration for HTTP development
+# CORS configuration for BOTH HTTP and HTTPS
 origins = [
-    "http://localhost:3000",
-    "http://localhost:3001", 
-    "http://localhost:8080",
+    "http://localhost:3000",     # Frontend HTTP
+    "https://localhost:3443",    # Frontend HTTPS
+    "http://localhost:8080",     # Backend HTTP
+    "https://localhost:8443",    # Backend HTTPS
     "http://127.0.0.1:3000",
-    "http://127.0.0.1:3001",
+    "https://127.0.0.1:3443",
     "http://127.0.0.1:8080",
+    "https://127.0.0.1:8443",
     "http://frontend:3000",
+    "https://frontend:3443",
 ]
 
 app.add_middleware(
@@ -56,6 +60,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"],
     allow_headers=["*"],
+    expose_headers=["*"],  # ADD THIS
 )
 
 # GLOBAL EXCEPTION HANDLERS
@@ -157,7 +162,7 @@ app.include_router(results.router, tags=["Results"])
 app.include_router(admin.router, prefix="/admin", tags=["Admin"])
 app.include_router(voter_candidate.router, tags=["Dashboard"])
 app.include_router(password_recovery.router, prefix="/password_recovery", tags=["Password Recovery"])
-
+app.include_router(ec.router, prefix="/ec", tags=["Election Commissioner"])
 
 @app.get("/", tags=["Health"])
 def root():

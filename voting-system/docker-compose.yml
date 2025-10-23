@@ -1,6 +1,9 @@
-﻿services:
+﻿version: '3.8'
+
+services:
   db:
     image: mysql:8
+    container_name: voting-db
     restart: always
     environment:
       MYSQL_ROOT_PASSWORD: rootpass
@@ -11,13 +14,18 @@
       - "3306:3306"
     volumes:
       - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - db_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "votinguser", "-pvotingpass"]
+      interval: 5s
       timeout: 5s
       retries: 10
+    networks:
+      - voting-network
 
   backend:
     build: ./backend
+    container_name: voting-backend
     depends_on:
       db:
         condition: service_healthy
@@ -29,42 +37,52 @@
       ADMIN_PASS: "admin123"
       GMAIL_SENDER_EMAIL: "otp.aec@gmail.com"
       GMAIL_APP_PASSWORD: "vzct trdb ifhh mgus"
+      ENVIRONMENT: "production"
+      LOG_LEVEL: "WARNING"
+      # ✅ ENABLE BOTH HTTP AND HTTPS
       SSL_ENABLED: "true"
+      HTTPS_ENABLED: "true"
       SSL_CERT_PATH: "/app/ssl/cert.pem"
       SSL_KEY_PATH: "/app/ssl/key.pem"
     ports:
-      - "8080:8000"
+      - "8000:8000"  # ✅ HTTP port (no SSL warnings)
+      - "8080:8080"  # HTTP port (legacy)
+      - "8443:8443"  # HTTPS port (secure)
     volumes:
       - ./backend/app:/app/app
+      - ./ssl:/app/ssl
     restart: unless-stopped
     command: >
       sh -c "
-        echo 'Waiting for database to be ready...' &&
+        echo '⏳ Waiting for database to be ready...' &&
         while ! nc -z db 3306; do
           sleep 2
         done &&
-        echo 'Database is ready! Starting backend...' &&
-        python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+        echo '✅ Database is ready!' &&
+        echo '🌐 Starting backend with HTTP and HTTPS support...' &&
+        python ssl_server.py
       "
-      - ./db/backup_db.sh:/backup_db.sh
-      - ./db/backups:/backups
-      - ./ssl:/app/ssl
-    restart: unless-stopped
-    # Add cron for nightly backup
-    command: sh -c "apt-get update && apt-get install -y cron && echo '0 0 * * * root bash /backup_db.sh' > /etc/cron.d/dbbackup && chmod 0644 /etc/cron.d/dbbackup && crontab /etc/cron.d/dbbackup && cron && uvicorn app.main:app --host 0.0.0.0 --port 8080"
+    networks:
+      - voting-network
 
   frontend:
     build: ./frontend
+    container_name: voting-frontend
     ports:
-      - "3000:3000"  # HTTP only
-      # REMOVED HTTPS port 3001
+      - "3000:3000"  # ✅ HTTP port (no SSL warnings)
+      - "3443:3443"  # HTTPS port (secure)
     depends_on:
       - backend
     environment:
-      REACT_APP_API_URL: "http://localhost:8080"  # HTTP
-      # REMOVED HTTPS_ENABLED
-    # REMOVED SSL volume
+      # ✅ ENABLE BOTH HTTP AND HTTPS
+      HTTPS_ENABLED: "true"
+      HTTP_PORT: "3000"
+      HTTPS_PORT: "3443"
+    volumes:
+      - ./ssl:/app/ssl
     restart: unless-stopped
+    networks:
+      - voting-network
 
   keystore:
     image: alpine:latest
@@ -74,7 +92,14 @@
       - KEYSTORE_PASSWORD=ec123
     volumes:
       - keystore_data:/secure_keys
-    command: sh -c "echo 'Keystore container running.' && tail -f /dev/null"
+    command: sh -c "echo '🔐 Keystore container running.' && tail -f /dev/null"
+    networks:
+      - voting-network
+
+networks:
+  voting-network:
+    driver: bridge
 
 volumes:
+  db_data:
   keystore_data:

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
-SSL Server for FastAPI - Supports both HTTP and HTTPS
+SSL Server for FastAPI - Supports BOTH HTTP and HTTPS simultaneously
 """
 import os
 import time
 import logging
+import multiprocessing
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import OperationalError
 
@@ -38,7 +39,45 @@ def wait_for_database():
                 logger.error("❌ All database connection attempts failed")
                 return False
 
+def start_http_server():
+    """Start HTTP server on port 8000"""
+    import uvicorn
+    logger.info("🌐 Starting HTTP server on port 8000...")
+    uvicorn.run(
+        "app.main:app",
+        host="0.0.0.0",
+        port=8000,
+        log_level="info",
+        access_log=True
+    )
+
+def start_https_server():
+    """Start HTTPS server on port 8443"""
+    import uvicorn
+    ssl_cert_path = os.getenv("SSL_CERT_PATH", "/app/ssl/cert.pem")
+    ssl_key_path = os.getenv("SSL_KEY_PATH", "/app/ssl/key.pem")
+    
+    if os.path.exists(ssl_cert_path) and os.path.exists(ssl_key_path):
+        logger.info("🔐 Starting HTTPS server on port 8443...")
+        logger.info(f"   Certificate: {ssl_cert_path}")
+        logger.info(f"   Private Key: {ssl_key_path}")
+        
+        uvicorn.run(
+            "app.main:app",
+            host="0.0.0.0",
+            port=8443,
+            ssl_certfile=ssl_cert_path,
+            ssl_keyfile=ssl_key_path,
+            log_level="info",
+            access_log=True
+        )
+    else:
+        logger.error("❌ SSL certificates not found!")
+        logger.error(f"   Looking for cert: {ssl_cert_path}")
+        logger.error(f"   Looking for key: {ssl_key_path}")
+
 def start_server():
+    """Start both HTTP and HTTPS servers"""
     # Wait for database before importing app
     logger.info("Starting server initialization...")
 
@@ -46,43 +85,30 @@ def start_server():
         logger.error("Failed to connect to database. Exiting.")
         return
 
-    # Now import and start the app
-    logger.info("Database is ready, importing application...")
-    from app.main import app
-    import uvicorn
-
-    ssl_cert_path = os.getenv("SSL_CERT_PATH", "/app/ssl/cert.pem")
-    ssl_key_path = os.getenv("SSL_KEY_PATH", "/app/ssl/key.pem")
-
-    ssl_enabled = os.getenv("SSL_ENABLED", "false").lower() == "true"
-
-    if ssl_enabled and os.path.exists(ssl_cert_path) and os.path.exists(ssl_key_path):
-        print("🔐 Starting backend with HTTPS on port 8443")
-        print(f"   Certificate: {ssl_cert_path}")
-        print(f"   Private Key: {ssl_key_path}")
-
-        # Use import string format for uvicorn
-        uvicorn.run(
-            "app.main:app",  # Import string format
-            host="0.0.0.0",
-            port=8443,
-            ssl_certfile=ssl_cert_path,
-            ssl_keyfile=ssl_key_path,
-            reload=False
-        )
-    else:
-        print("🌐 Starting backend with HTTP on port 8080 (HTTPS not enabled or certificates not found)")
-        print(f"   SSL Enabled: {ssl_enabled}")
-        print(f"   Cert exists: {os.path.exists(ssl_cert_path)}")
-        print(f"   Key exists: {os.path.exists(ssl_key_path)}")
+    logger.info("Database is ready, starting servers...")
+    
+    https_enabled = os.getenv("HTTPS_ENABLED", "true").lower() == "true"
+    
+    if https_enabled:
+        # Start both HTTP and HTTPS using multiprocessing
+        logger.info("🚀 Starting DUAL MODE: HTTP + HTTPS")
+        logger.info("   📡 HTTP:  http://localhost:8000  (no warnings)")
+        logger.info("   🔐 HTTPS: https://localhost:8443 (secure)")
         
-        # Use import string format for uvicorn
-        uvicorn.run(
-            "app.main:app",  # Import string format
-            host="0.0.0.0",
-            port=8080,
-            reload=False
-        )
+        # Start HTTP server in separate process
+        http_process = multiprocessing.Process(target=start_http_server)
+        http_process.start()
+        
+        # Start HTTPS server in main process
+        start_https_server()
+        
+        # If HTTPS exits, clean up HTTP process
+        http_process.terminate()
+        http_process.join()
+    else:
+        # HTTP only mode
+        logger.info("🌐 Starting HTTP-only mode on port 8000")
+        start_http_server()
 
 if __name__ == "__main__":
     start_server()

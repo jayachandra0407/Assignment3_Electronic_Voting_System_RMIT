@@ -20,77 +20,114 @@
         • Provide accurate personal information<br/>
         • Choose a strong password (minimum 12 characters)<br/>
         • Must include uppercase, lowercase, numbers, and special characters (!@#$%^&*)<br/>
+        • Email verification via OTP required<br/>
         • Candidates must provide a campaign symbol URL<br/>
         • Each email address can only register once
       </p>
     </div>
-    
-    <form id="registerForm">
-      <label>
-        Full Legal Name
-        <input type="text" id="name" required placeholder="John Doe" />
-      </label>
-      
-      <label>
-        Email Address
-        <input type="email" id="email" required placeholder="john.doe@example.com" />
-      </label>
-      
-      <label>
-        Password
-        <input type="password" id="password" required minlength="12" placeholder="Minimum 12 characters with complexity" />
-      </label>
 
-      <label>
-        Recovery Question
-        <select id="question" required>
-          <option value="">-- Select a Recovery Question --</option>
-          <option value="pet">What is the name of your first pet?</option>
-          <option value="school">What is the name of your primary school?</option>
-          <option value="city">In what city were you born?</option>
-          <option value="food">What is your favorite food?</option>
-        </select>
-      </label>
-      <label>
-        Recovery Answer
-        <input type="text" id="answer" required placeholder="Your answer" />
-      </label>
-      
-      <!-- Password Requirements Indicator -->
-      <div id="passwordRequirements" style="font-size: 12px; margin: 5px 0 15px 0; padding: 10px; background: #f8f9fa; border-radius: 5px; display: none;">
-        <div style="font-weight: bold; margin-bottom: 5px;">Password must contain:</div>
-        <div id="reqLength" style="color: #dc3545;">❌ 12+ characters</div>
-        <div id="reqUppercase" style="color: #dc3545;">❌ Uppercase letter (A-Z)</div>
-        <div id="reqLowercase" style="color: #dc3545;">❌ Lowercase letter (a-z)</div>
-        <div id="reqNumber" style="color: #dc3545;">❌ Number (0-9)</div>
-        <div id="reqSpecial" style="color: #dc3545;">❌ Special character (!@#$%^&*)</div>
-        <div id="passwordStrength" style="margin-top: 8px; font-weight: bold;"></div>
-      </div>
-      
-      <label>
-        Register As
-        <select id="role" required>
-          <option value="">-- Select Your Role --</option>
-          <option value="voter">Voter</option>
-          <option value="candidate">Candidate</option>
-        </select>
-      </label>
-      
-      <div id="candidateFields" style="display: none;">
+    <!-- STEP 1: Email Verification -->
+    <div id="step1" style="display: block;">
+      <h3 style="color: #1e3a8a; margin-bottom: 15px;">Step 1: Verify Your Email</h3>
+      <form id="emailForm">
         <label>
-          Campaign Symbol (Image URL)
-          <input type="url" id="symbol" placeholder="https://example.com/symbol.png" />
+          Email Address
+          <input type="email" id="email_step1" required placeholder="john.doe@example.com" />
         </label>
-        <p style="font-size: 13px; color: #6b7280; margin-top: -10px;">
-          Provide a URL to your campaign logo or symbol
-        </p>
-      </div>
+        <button type="submit">Send Verification Code</button>
+      </form>
+      <div id="emailStatus"></div>
+    </div>
+
+    <!-- STEP 2: Enter OTP -->
+    <div id="step2" style="display: none;">
+      <h3 style="color: #1e3a8a; margin-bottom: 15px;">Step 2: Enter Verification Code</h3>
+      <p style="color: #6b7280;">We've sent a 6-digit code to <strong id="emailDisplay"></strong></p>
+      <form id="otpForm">
+        <label>
+          6-Digit Code
+          <input type="text" id="otpCode" maxlength="6" required placeholder="123456" 
+                 pattern="\d{6}" style="font-size: 24px; text-align: center; letter-spacing: 10px;" />
+        </label>
+        <button type="submit">Verify Code</button>
+      </form>
+      <div id="otpStatus"></div>
+      <p style="text-align: center; margin-top: 15px;">
+        <a href="#" id="resendOTP">Resend Code</a>
+      </p>
+    </div>
+
+    <!-- STEP 3: Complete Registration -->
+    <div id="step3" style="display: none;">
+      <h3 style="color: #15803d; margin-bottom: 15px;">✅ Email Verified - Complete Registration</h3>
       
-      <button type="submit" id="submitButton" style="margin-top: 10px;">Complete Registration</button>
-    </form>
-    
-    <div id="registerStatus"></div>
-    
+      <form id="registerForm">
+        <label>
+          Full Legal Name
+          <input type="text" id="name" required placeholder="John Doe" />
+        </label>
+        
+        <label>
+          Email Address (Verified)
+          <input type="email" id="email" required readonly style="background: #f0f0f0;" />
+        </label>
+        
+        <label>
+          Password
+          <input type="password" id="password" required minlength="12" placeholder="Minimum 12 characters with complexity" />
+        </label>
+
+        <!-- Password Requirements Indicator -->
+        <div id="passwordRequirements" style="font-size: 12px; margin: 5px 0 15px 0; padding: 10px; background: #f8f9fa; border-radius: 5px; display: none;">
+          <div style="font-weight: bold; margin-bottom: 5px;">Password must contain:</div>
+          <div id="reqLength" style="color: #dc3545;">❌ 12+ characters</div>
+          <div id="reqUppercase" style="color: #dc3545;">❌ Uppercase letter (A-Z)</div>
+          <div id="reqLowercase" style="color: #dc3545;">❌ Lowercase letter (a-z)</div>
+          <div id="reqNumber" style="color: #dc3545;">❌ Number (0-9)</div>
+          <div id="reqSpecial" style="color: #dc3545;">❌ Special character (!@#$%^&*)</div>
+          <div id="passwordStrength" style="margin-top: 8px; font-weight: bold;"></div>
+        </div>
+
+        <label>
+          Recovery Question
+          <select id="question" required>
+            <option value="">-- Select a Recovery Question --</option>
+            <option value="pet">What is the name of your first pet?</option>
+            <option value="school">What is the name of your primary school?</option>
+            <option value="city">In what city were you born?</option>
+            <option value="food">What is your favorite food?</option>
+          </select>
+        </label>
+        <label>
+          Recovery Answer
+          <input type="text" id="answer" required placeholder="Your answer" />
+        </label>
+        
+        <label>
+          Register As
+          <select id="role" required>
+            <option value="">-- Select Your Role --</option>
+            <option value="voter">Voter</option>
+            <option value="candidate">Candidate</option>
+          </select>
+        </label>
+        
+        <div id="candidateFields" style="display: none;">
+          <label>
+            Campaign Symbol (Image URL)
+            <input type="url" id="symbol" placeholder="https://example.com/symbol.png" />
+          </label>
+          <p style="font-size: 13px; color: #6b7280; margin-top: -10px;">
+            Provide a URL to your campaign logo or symbol
+          </p>
+        </div>
+        
+        <button type="submit" id="submitButton" style="margin-top: 10px;">Complete Registration</button>
+      </form>
+      
+      <div id="registerStatus"></div>
+    </div>
+
     <p class="text-center mt-20">
       Already registered? <a href="login.html">Login here</a>
     </p>
@@ -101,6 +138,9 @@
   </div>
 
   <script>
+    let verifiedEmail = "";
+    let verifiedOTP = "";
+
     // Password validation function
     function checkPasswordStrength(password) {
       const requirements = {
@@ -122,14 +162,12 @@
       const requirementsDiv = document.getElementById('passwordRequirements');
       const { requirements, strength, metCount } = checkPasswordStrength(password);
       
-      // Show requirements when user starts typing
       if (password.length > 0) {
         requirementsDiv.style.display = 'block';
       } else {
         requirementsDiv.style.display = 'none';
       }
       
-      // Update individual requirement status
       document.getElementById('reqLength').style.color = requirements.length ? '#28a745' : '#dc3545';
       document.getElementById('reqLength').innerHTML = requirements.length ? '✅ 12+ characters' : '❌ 12+ characters';
       
@@ -145,7 +183,6 @@
       document.getElementById('reqSpecial').style.color = requirements.special ? '#28a745' : '#dc3545';
       document.getElementById('reqSpecial').innerHTML = requirements.special ? '✅ Special character (!@#$%^&*)' : '❌ Special character (!@#$%^&*)';
       
-      // Update strength indicator
       const strengthElement = document.getElementById('passwordStrength');
       if (strength === 100) {
         strengthElement.innerHTML = '✅ Strong password - All requirements met!';
@@ -158,7 +195,6 @@
         strengthElement.style.color = '#dc3545';
       }
       
-      // Enable/disable submit button based on password strength
       const submitButton = document.getElementById('submitButton');
       if (strength === 100) {
         submitButton.disabled = false;
@@ -169,11 +205,106 @@
       }
     }
 
-    // Event listeners
+    // STEP 1: Send OTP to email
+    document.getElementById('emailForm').onsubmit = async (e) => {
+      e.preventDefault();
+      
+      const email = document.getElementById('email_step1').value.trim();
+      
+      document.getElementById('emailStatus').innerHTML = 
+        '<p style="color: #3b82f6;">⏳ Sending verification code...</p>';
+      
+      try {
+        const res = await fetch(window.API_BASE + '/auth/request-registration-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email })
+        });
+        
+        const json = await res.json();
+        
+        if (res.ok) {
+          verifiedEmail = email;
+          document.getElementById('emailDisplay').textContent = email;
+          document.getElementById('emailStatus').innerHTML = 
+            '<div class="success">✅ Verification code sent! Check your email.</div>';
+          
+          // Move to step 2
+          setTimeout(() => {
+            document.getElementById('step1').style.display = 'none';
+            document.getElementById('step2').style.display = 'block';
+          }, 1500);
+        } else {
+          document.getElementById('emailStatus').innerHTML = 
+            `<div class="error">❌ ${json.detail || 'Failed to send code'}</div>`;
+        }
+      } catch (error) {
+        document.getElementById('emailStatus').innerHTML = 
+          '<div class="error">❌ Network error. Please try again.</div>';
+      }
+    };
+
+    // STEP 2: Verify OTP
+    document.getElementById('otpForm').onsubmit = async (e) => {
+      e.preventDefault();
+      
+      const code = document.getElementById('otpCode').value.trim();
+      
+      if (code.length !== 6) {
+        document.getElementById('otpStatus').innerHTML = 
+          '<div class="error">❌ Please enter a 6-digit code</div>';
+        return;
+      }
+      
+      document.getElementById('otpStatus').innerHTML = 
+        '<p style="color: #3b82f6;">⏳ Verifying code...</p>';
+      
+      try {
+        // Store OTP for later use
+        verifiedOTP = code;
+        
+        document.getElementById('otpStatus').innerHTML = 
+          '<div class="success">✅ Email verified! Complete your registration below.</div>';
+        
+        // Move to step 3
+        setTimeout(() => {
+          document.getElementById('step2').style.display = 'none';
+          document.getElementById('step3').style.display = 'block';
+          document.getElementById('email').value = verifiedEmail;
+        }, 1500);
+      } catch (error) {
+        document.getElementById('otpStatus').innerHTML = 
+          '<div class="error">❌ Network error. Please try again.</div>';
+      }
+    };
+
+    // Resend OTP
+    document.getElementById('resendOTP').onclick = async (e) => {
+      e.preventDefault();
+      
+      try {
+        const res = await fetch(window.API_BASE + '/auth/request-registration-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: verifiedEmail })
+        });
+        
+        if (res.ok) {
+          alert('✅ New code sent! Check your email.');
+        } else {
+          alert('❌ Failed to resend code');
+        }
+      } catch (error) {
+        alert('❌ Network error');
+      }
+    };
+
+    // Password strength checker
     document.getElementById('password').addEventListener('input', function(e) {
       updatePasswordRequirements(e.target.value);
     });
 
+    // Show/hide candidate fields
     document.getElementById('role').addEventListener('change', function() {
       const candidateFields = document.getElementById('candidateFields');
       if (this.value === 'candidate') {
@@ -185,6 +316,7 @@
       }
     });
 
+    // STEP 3: Final registration
     document.getElementById('registerForm').onsubmit = async (e) => {
       e.preventDefault();
       
@@ -196,23 +328,13 @@
       const question = document.getElementById('question').value;
       const answer = document.getElementById('answer').value.trim();
       
-      if (password.length < 6) {
-        document.getElementById('registerStatus').innerHTML = 
-          '<div class="error">❌ Password must be at least 6 characters long.</div>';
+      // Final password validation
+      const { strength } = checkPasswordStrength(password);
+      if (strength !== 100) {
+        alert('Please ensure your password meets all complexity requirements');
         return;
       }
-
-      // Password complexity check
-      const hasUpper = /[A-Z]/.test(password);
-      const hasLower = /[a-z]/.test(password);
-      const hasNumber = /[0-9]/.test(password);
-      const hasSymbol = /[^A-Za-z0-9]/.test(password);
-      if (!(hasUpper && hasLower && hasNumber && hasSymbol)) {
-        document.getElementById('registerStatus').innerHTML = 
-          '<div class="error">❌ Password must contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 symbol.</div>';
-        return;
-      }
-
+      
       if (!role) {
         alert('Please select your role');
         return;
@@ -222,16 +344,23 @@
         alert('Candidates must provide a symbol URL');
         return;
       }
-      // Final password validation
-      const { strength } = checkPasswordStrength(password);
-      if (strength !== 100) {
-        alert('Please ensure your password meets all complexity requirements');
-        return;
-      }
-      const payload = { name, email, password, role, symbol: role === 'candidate' ? symbol : '', question, answer };
+      
+      document.getElementById('registerStatus').innerHTML = 
+        '<p style="color: #3b82f6;">⏳ Creating your account...</p>';
+      
+      const payload = { 
+        name, 
+        email, 
+        password, 
+        role, 
+        symbol: role === 'candidate' ? symbol : '', 
+        question, 
+        answer 
+      };
       
       try {
-        const res = await fetch(window.API_BASE + '/auth/register', {
+        // Send registration with OTP code
+        const res = await fetch(window.API_BASE + `/auth/register?otp_code=${verifiedOTP}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
