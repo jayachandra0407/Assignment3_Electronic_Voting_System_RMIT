@@ -41,7 +41,6 @@ class Vote(Base):
     id = Column(Integer, primary_key=True, index=True)
     encrypted_vote = Column(Text, nullable=False)
     decrypted = Column(Boolean, default=False)
-    # vote_hash removed!
     timestamp = Column(TIMESTAMP, server_default=func.now())
 
 class DecryptedVote(Base):
@@ -63,8 +62,13 @@ class Admin(Base):
     id = Column(Integer, primary_key=True, index=True)
     email = Column(String(255), unique=True, index=True, nullable=False)
     password_hash = Column(String(255), nullable=False)
+    role = Column(String(50), default='admin')  # ✅ THIS IS THE FIX - ADD THIS LINE
     election_hash = Column(String(64), nullable=True)
     election_signature = Column(Text, nullable=True)
+    encrypted_signature_key = Column(Text, nullable=True)  # ✅ ADD THIS
+    encrypted_encryption_key = Column(Text, nullable=True)  # ✅ ADD THIS
+    ec_email = Column(String(255), nullable=True)  # ✅ ADD THIS
+    keys_updated_at = Column(TIMESTAMP, nullable=True)  # ✅ ADD THIS
     created_at = Column(TIMESTAMP, server_default=func.now())
 
 class SystemSettings(Base):
@@ -79,17 +83,18 @@ class AuditLog(Base):
     
     id = Column(Integer, primary_key=True, index=True)
     timestamp = Column(TIMESTAMP, server_default=func.now(), nullable=False)
-    user_email = Column(String(255), nullable=True)  # NULL for anonymous actions
-    action_type = Column(String(100), nullable=False)  # login, vote, admin_action, etc.
+    user_email = Column(String(255), nullable=True)
+    action_type = Column(String(100), nullable=False)
     action_details = Column(Text, nullable=False)
-    ip_address = Column(String(45), nullable=True)  # IPv6 compatible
+    ip_address = Column(String(45), nullable=True)
     user_agent = Column(Text, nullable=True)
-    status = Column(String(50), nullable=False)  # success, failure
-    resource_id = Column(String(100), nullable=True)  # vote_id, election_id, etc.
-    additional_data = Column(Text, nullable=True)  # Using Text instead of JSON for compatibility
+    status = Column(String(50), nullable=False)
+    resource_id = Column(String(100), nullable=True)
+    additional_data = Column(Text, nullable=True)
     
     def __repr__(self):
         return f"<AuditLog {self.action_type} by {self.user_email} at {self.timestamp}>"
+
 class OneTimeCode(Base):
     __tablename__ = "one_time_codes"
     id = Column(Integer, primary_key=True, index=True)
