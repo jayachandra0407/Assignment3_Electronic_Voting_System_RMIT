@@ -15,13 +15,32 @@
       <a href="#" id="logoutBtn" style="color: #dc2626; font-weight: bold;">Logout</a>
     </div>
 
-    <!-- Debug Info (Remove in production) -->
-    <div id="debugInfo" style="background: #fef3c7; padding: 10px; border-radius: 8px; margin-bottom: 20px; font-size: 12px; font-family: monospace;">
-      Loading debug info...
+    <!-- EC Password Modal -->
+    <div id="ecPasswordModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); z-index: 10000; align-items: center; justify-content: center;">
+      <div style="background: white; padding: 30px; border-radius: 12px; max-width: 400px; width: 90%;">
+        <h3 style="margin-top: 0; color: #1e3a8a;">🔐 EC Authentication Required</h3>
+        <p style="color: #6b7280;" id="ecModalMessage">Enter EC credentials to retrieve the private key:</p>
+        <label style="display: block; margin-bottom: 15px;">
+          EC Email
+          <input type="email" id="ecEmailInput" style="width: 100%; margin-top: 5px;" placeholder="ec@admin.com" value="ec@admin.com" />
+        </label>
+        <label style="display: block; margin-bottom: 20px;">
+          EC Password
+          <input type="password" id="ecPasswordInput" style="width: 100%; margin-top: 5px;" placeholder="EC password" />
+        </label>
+        <div style="display: flex; gap: 10px;">
+          <button id="retrieveKeyBtn" style="flex: 1; background: #2563eb;">Retrieve Key</button>
+          <button id="cancelECBtn" style="flex: 1; background: #6b7280;">Cancel</button>
+        </div>
+        <div id="ecModalStatus" style="margin-top: 15px;"></div>
+      </div>
     </div>
 
     <!-- Election Status Banner -->
     <div id="electionStatusBanner"></div>
+
+    <!-- EC Key Status Warning -->
+    <div id="ecKeyStatusWarning"></div>
 
     <!-- Statistics Section -->
     <div id="stats" style="background: #f1f5f9; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
@@ -30,7 +49,7 @@
     </div>
 
     <!-- PHASE 1: End Election Section -->
-    <div id="endElectionSection" style="background: #fee2e2; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+    <div id="endElectionSection" style="display: none; background: #fee2e2; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
       <h3 style="color: #991b1b; margin-top: 0;">🔒 End Election Permanently</h3>
       <p style="color: #7f1d1d;">
         ⚠️ <strong>WARNING:</strong> This action will:<br/>
@@ -39,31 +58,30 @@
         • Create a digital signature to verify election integrity<br/>
         • This action CANNOT be undone
       </p>
-      <p style="color: #7f1d1d; margin-top: 15px;">Paste the digital signature private key to sign the election:</p>
-      <textarea id="endKeyArea" rows="8" style="width: 100%; font-family: monospace; font-size: 12px;" 
-                placeholder="-----BEGIN OPENSSH PRIVATE KEY-----&#10;...&#10;-----END OPENSSH PRIVATE KEY-----"></textarea>
-      <button id="endElectionBtn" style="background: #dc2626; margin-top: 10px;">End Election & Create Digital Signature</button>
+      <div id="endElectionKeyStatus"></div>
+      <button id="endElectionBtn" style="background: #dc2626; margin-top: 10px;" disabled>
+        Request EC Approval & End Election
+      </button>
       <div id="endElectionOutput" style="margin-top: 15px;"></div>
     </div>
 
     <!-- PHASE 2: Signature Display Section -->
-    <div id="signatureDisplaySection" style="background: #f0fdf4; padding: 20px; border-radius: 8px; margin-bottom: 20px; display: none;">
+    <div id="signatureDisplaySection" style="display: none; background: #f0fdf4; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
       <h3 style="color: #15803d; margin-top: 0;">🔐 Election Digital Signature</h3>
       <div id="signatureDisplay"></div>
     </div>
 
     <!-- PHASE 3: Decryption Section -->
-    <div id="decryptSection" style="background: #dcfce7; padding: 20px; border-radius: 8px; margin-bottom: 20px; display: none;">
+    <div id="decryptSection" style="display: none; background: #dcfce7; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
       <h3 style="color: #15803d; margin-top: 0;">🔓 Decrypt Votes</h3>
-      <p style="color: #166534;">Paste the encryption private key to decrypt all encrypted votes:</p>
-      <textarea id="keyArea" rows="8" style="width: 100%; font-family: monospace; font-size: 12px;" 
-                placeholder="-----BEGIN OPENSSH PRIVATE KEY-----&#10;...&#10;-----END OPENSSH PRIVATE KEY-----"></textarea>
-      <button id="decryptBtn" style="margin-top: 10px;">Decrypt All Votes</button>
+      <p style="color: #166534;">Election has ended. Click below to request EC approval and decrypt votes:</p>
+      <div id="decryptKeyStatus"></div>
+      <button id="decryptBtn" style="margin-top: 10px;" disabled>Request EC Approval & Decrypt Votes</button>
       <div id="decryptOutput" style="margin-top: 15px;"></div>
     </div>
 
     <!-- PHASE 4: Verification Section -->
-    <div id="verifySection" style="background: #e0f2fe; padding: 20px; border-radius: 8px; margin-bottom: 20px; display: none;">
+    <div id="verifySection" style="display: none; background: #e0f2fe; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
       <h3 style="color: #0369a1; margin-top: 0;">✅ Signature Verification</h3>
       <div id="verificationOutput">
         <p style="color: #075985;">Verifying digital signature...</p>
@@ -71,7 +89,7 @@
     </div>
 
     <!-- PHASE 5: Announce Results Section -->
-    <div id="announceSection" style="background: #fef3c7; padding: 20px; border-radius: 8px; margin-bottom: 20px; display: none;">
+    <div id="announceSection" style="display: none; background: #fef3c7; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
       <h3 style="color: #92400e; margin-top: 0;">📢 Announce Results</h3>
       <p style="color: #78350f;">The signature has been verified! You can now announce the results publicly.</p>
       <button id="announceBtn" style="background: #d97706;">Announce Results to Public</button>
@@ -79,7 +97,8 @@
     </div>
 
     <p style="margin-top: 20px; text-align: center;">
-      <a href="index.html">← Back to Home</a>
+      <a href="index.html">← Back to Home</a> | 
+      <a href="ec-portal.html">EC Portal</a>
     </p>
   </div>
 
@@ -111,50 +130,227 @@
       SessionManager.logout();
     });
 
-    // Load statistics and determine UI state
-    loadStats();
+    // CRITICAL FIX: Store what action we're doing
+    let currentAction = null; // Will be 'end-election' or 'decrypt'
+    let retrievedKey = null;
+    let keysUploaded = { signature: false, encryption: false };
 
+    // Check if EC has uploaded keys
+    async function checkECKeysUploaded() {
+      try {
+        const res = await fetch(window.API_BASE + "/ec/check-keys-uploaded");
+        const data = await res.json();
+        
+        console.log("✅ EC Keys Status:", data);
+        
+        keysUploaded.signature = data.signature_key_uploaded;
+        keysUploaded.encryption = data.encryption_key_uploaded;
+        
+        updateKeyStatusWarning();
+        updateButtonStates();
+        
+        return data;
+      } catch (error) {
+        console.error("❌ Failed to check key status:", error);
+        return { signature_key_uploaded: false, encryption_key_uploaded: false };
+      }
+    }
+
+    function updateKeyStatusWarning() {
+      const warningDiv = document.getElementById("ecKeyStatusWarning");
+      
+      if (!keysUploaded.signature || !keysUploaded.encryption) {
+        const missingKeys = [];
+        if (!keysUploaded.signature) missingKeys.push("Digital Signature Key");
+        if (!keysUploaded.encryption) missingKeys.push("Encryption Key");
+        
+        warningDiv.innerHTML = `
+          <div style="background: #fef3c7; padding: 20px; border-radius: 8px; margin-bottom: 20px; border: 2px solid #fbbf24;">
+            <h3 style="color: #92400e; margin-top: 0;">⚠️ Waiting for EC Key Upload</h3>
+            <p style="color: #78350f; margin-bottom: 10px;">
+              <strong>Election cannot proceed until EC uploads cryptographic keys:</strong>
+            </p>
+            <ul style="color: #78350f; margin: 10px 0;">
+              ${missingKeys.map(k => `<li>❌ ${k} (Not uploaded)</li>`).join('')}
+            </ul>
+            <p style="color: #78350f; margin-top: 10px;">
+              <strong>Next Step:</strong> Election Commissioner must visit the 
+              <a href="ec-portal.html" style="color: #92400e; font-weight: bold;">EC Portal</a> 
+              to upload required keys before election operations can begin.
+            </p>
+          </div>
+        `;
+      } else {
+        warningDiv.innerHTML = `
+          <div style="background: #dcfce7; padding: 20px; border-radius: 8px; margin-bottom: 20px; border: 2px solid #22c55e;">
+            <h3 style="color: #15803d; margin-top: 0;">✅ EC Keys Configured</h3>
+            <p style="color: #166534; margin: 0;">
+              ✓ Digital Signature Key uploaded by EC<br/>
+              ✓ Vote Encryption Key uploaded by EC<br/>
+              <strong>Election operations are ready to proceed.</strong>
+            </p>
+          </div>
+        `;
+      }
+    }
+
+    function updateButtonStates() {
+      const endBtn = document.getElementById("endElectionBtn");
+      const decryptBtn = document.getElementById("decryptBtn");
+      
+      if (keysUploaded.signature) {
+        endBtn.disabled = false;
+        endBtn.style.opacity = "1";
+        endBtn.style.cursor = "pointer";
+        document.getElementById("endElectionKeyStatus").innerHTML = 
+          '<p style="color: #15803d; margin-top: 10px;">✅ EC has uploaded digital signature key - Ready to end election</p>';
+      } else {
+        endBtn.disabled = true;
+        endBtn.style.opacity = "0.5";
+        endBtn.style.cursor = "not-allowed";
+        document.getElementById("endElectionKeyStatus").innerHTML = 
+          '<p style="color: #dc2626; margin-top: 10px;">⏳ Waiting for EC to upload signature key</p>';
+      }
+      
+      if (keysUploaded.encryption) {
+        decryptBtn.disabled = false;
+        decryptBtn.style.opacity = "1";
+        decryptBtn.style.cursor = "pointer";
+        document.getElementById("decryptKeyStatus").innerHTML = 
+          '<p style="color: #15803d; margin-top: 10px;">✅ EC has uploaded encryption key - Ready to decrypt</p>';
+      } else {
+        decryptBtn.disabled = true;
+        decryptBtn.style.opacity = "0.5";
+        decryptBtn.style.cursor = "not-allowed";
+        document.getElementById("decryptKeyStatus").innerHTML = 
+          '<p style="color: #dc2626; margin-top: 10px;">⏳ Waiting for EC to upload encryption key</p>';
+      }
+    }
+
+    // Show EC password modal
+    function showECModal(action, message) {
+      console.log("🔐 Opening EC modal for action:", action);
+      currentAction = action; // CRITICAL: Store the action type
+      document.getElementById("ecPasswordModal").style.display = "flex";
+      document.getElementById("ecModalStatus").innerHTML = "";
+      document.getElementById("ecModalMessage").textContent = message || "Enter EC credentials to retrieve the private key:";
+      document.getElementById("ecEmailInput").value = "ec@admin.com";
+      document.getElementById("ecPasswordInput").value = "";
+      document.getElementById("ecPasswordInput").focus();
+    }
+
+    function hideECModal() {
+      console.log("🚪 Closing EC modal");
+      document.getElementById("ecPasswordModal").style.display = "none";
+    }
+
+    document.getElementById("cancelECBtn").onclick = () => {
+      hideECModal();
+      currentAction = null;
+    };
+
+    // Retrieve key from EC storage
+    document.getElementById("retrieveKeyBtn").onclick = async () => {
+      const ecEmail = document.getElementById("ecEmailInput").value.trim();
+      const ecPassword = document.getElementById("ecPasswordInput").value;
+      
+      console.log("🔑 Attempting to retrieve key for action:", currentAction);
+      
+      if (!ecEmail || !ecPassword) {
+        alert("Please enter EC credentials");
+        return;
+      }
+      
+      if (!currentAction) {
+        alert("Error: No action specified. Please try again.");
+        console.error("❌ currentAction is null!");
+        return;
+      }
+      
+      document.getElementById("ecModalStatus").innerHTML = 
+        '<p style="color: #3b82f6;">⏳ Authenticating with EC and retrieving key...</p>';
+      
+      // Determine which key to retrieve based on action
+      const endpoint = currentAction === 'end-election' ? 
+        '/ec/retrieve-signature-key' : '/ec/retrieve-encryption-key';
+      
+      console.log("📡 Calling endpoint:", window.API_BASE + endpoint);
+      
+      try {
+        const res = await fetch(window.API_BASE + endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-EC-Email': ecEmail,
+            'X-EC-Password': btoa(ecPassword)
+          }
+        });
+        
+        console.log("📥 Response status:", res.status);
+        
+        const json = await res.json();
+        console.log("📦 Response received, has key:", !!json.private_key);
+        
+        if (res.ok && json.private_key) {
+          retrievedKey = json.private_key;
+          console.log("✅ Key retrieved successfully, length:", retrievedKey.length);
+          console.log("🔑 Key preview:", retrievedKey.substring(0, 50) + "...");
+          
+          document.getElementById("ecModalStatus").innerHTML = 
+            '<div class="success">✅ EC approved! Key retrieved successfully.</div>';
+          
+          // Wait a moment then execute the action
+          setTimeout(() => {
+            hideECModal();
+            
+            console.log("🚀 Executing action:", currentAction);
+            
+            // CRITICAL FIX: Route to correct function based on action
+            if (currentAction === 'end-election') {
+              console.log("📝 Calling executeEndElection with key...");
+              executeEndElection(retrievedKey);
+            } else if (currentAction === 'decrypt') {
+              console.log("🔓 Calling executeDecryption with key...");
+              executeDecryption(retrievedKey);
+            } else {
+              console.error("❌ Unknown action:", currentAction);
+              alert("Error: Unknown action. Please try again.");
+            }
+            
+            // Reset action
+            currentAction = null;
+          }, 1500);
+        } else {
+          console.error("❌ Failed to retrieve key:", json);
+          document.getElementById("ecModalStatus").innerHTML = 
+            `<div class="error">❌ ${json.detail || 'EC authentication failed. Check credentials.'}</div>`;
+        }
+      } catch (error) {
+        console.error("❌ Network error:", error);
+        document.getElementById("ecModalStatus").innerHTML = 
+          '<div class="error">❌ Network error - Could not connect to EC service</div>';
+      }
+    };
+
+    // Load statistics and determine UI state
     async function loadStats() {
       try {
-        console.log("🔄 Fetching stats from:", window.API_BASE + "/admin/stats");
+        console.log("📊 Loading statistics...");
+        
+        await checkECKeysUploaded();
         
         const res = await fetch(window.API_BASE + "/admin/stats");
-        
-        console.log("📡 Response status:", res.status);
-        
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}: ${res.statusText}`);
-        }
-        
         const stats = await res.json();
         
-        console.log("📊 Stats received:", stats);
+        console.log("📊 Stats:", stats);
         
         const resultsAnnounced = stats.results_announced || false;
         const electionEnded = stats.election_ended || false;
         const votesDecrypted = stats.votes_decrypted || 0;
         const totalVotes = stats.total_votes_cast || 0;
         
-        // Update debug info
-        document.getElementById("debugInfo").innerHTML = `
-          <strong>Debug Info:</strong><br/>
-          Election Ended: ${electionEnded}<br/>
-          Results Announced: ${resultsAnnounced}<br/>
-          Total Votes: ${totalVotes}<br/>
-          Decrypted: ${votesDecrypted}<br/>
-          All Decrypted: ${votesDecrypted === totalVotes && totalVotes > 0}
-        `;
-        
-        // Update banner
         updateElectionStatusBanner(resultsAnnounced, electionEnded);
-        
-        // Display statistics
         displayStats(stats);
-        
-        console.log("🎯 Determining UI state...");
-        console.log("   - Election Ended:", electionEnded);
-        console.log("   - Results Announced:", resultsAnnounced);
-        console.log("   - Votes Decrypted:", votesDecrypted, "/", totalVotes);
         
         // Hide all sections first
         document.getElementById("endElectionSection").style.display = "none";
@@ -163,30 +359,26 @@
         document.getElementById("verifySection").style.display = "none";
         document.getElementById("announceSection").style.display = "none";
         
-        // Determine UI state
         if (!electionEnded) {
-          // PHASE 1: Election still active - show end election button
-          console.log("✅ Showing: End Election Section");
+          console.log("🗳️ Phase 1: Election active - showing end election button");
           document.getElementById("endElectionSection").style.display = "block";
           
-        } else if (electionEnded && !resultsAnnounced) {
-          // PHASE 2-4: Election ended but results not announced
-          console.log("✅ Showing: Signature Display + Decrypt Section");
+        } else if (electionEnded && votesDecrypted < totalVotes) {
+          console.log("🔒 Phase 2: Election ended, awaiting decryption");
           document.getElementById("signatureDisplaySection").style.display = "block";
           document.getElementById("decryptSection").style.display = "block";
-          
           await loadSignature();
           
-          // Check if votes are already decrypted
-          if (votesDecrypted === totalVotes && totalVotes > 0) {
-            console.log("✅ Votes already decrypted, showing verification");
-            document.getElementById("verifySection").style.display = "block";
-            await verifySignature();
-          }
+        } else if (electionEnded && votesDecrypted === totalVotes && !resultsAnnounced) {
+          console.log("✅ Phase 3: Votes decrypted, ready to announce");
+          document.getElementById("signatureDisplaySection").style.display = "block";
+          document.getElementById("verifySection").style.display = "block";
+          document.getElementById("announceSection").style.display = "block";
+          await loadSignature();
+          await verifySignature();
           
-        } else if (electionEnded && resultsAnnounced) {
-          // PHASE 5: Results announced - show final state
-          console.log("✅ Showing: Signature Display + Results");
+        } else if (resultsAnnounced) {
+          console.log("🎉 Phase 4: Results announced");
           document.getElementById("signatureDisplaySection").style.display = "block";
           await loadSignature();
           await showDetailedResults();
@@ -194,26 +386,9 @@
         
       } catch (error) {
         console.error("❌ Stats error:", error);
-        
-        document.getElementById("debugInfo").innerHTML = `
-          <strong style="color: #dc2626;">ERROR:</strong><br/>
-          ${error.message}
-        `;
-        
-        document.getElementById("statsContent").innerHTML = 
-          `<div style="color: #dc2626; padding: 20px; background: white; border-radius: 8px;">
-            <p style="margin: 0;"><strong>❌ Failed to load statistics</strong></p>
-            <p style="margin: 10px 0 0 0; font-size: 14px;">${error.message}</p>
-            <p style="margin: 10px 0 0 0; font-size: 12px; color: #64748b;">
-              Check console for details. Make sure backend is running on ${window.API_BASE}
-            </p>
-          </div>`;
-        
-        // Show end election section by default if we can't load stats
-        document.getElementById("endElectionSection").style.display = "block";
       }
     }
-    
+
     function updateElectionStatusBanner(announced, ended) {
       const banner = document.getElementById("electionStatusBanner");
       
@@ -221,21 +396,18 @@
         banner.innerHTML = `
           <div style="background: linear-gradient(135deg, #059669 0%, #047857 100%); color: white; padding: 25px; border-radius: 12px; text-align: center; margin-bottom: 20px;">
             <h3 style="margin: 0; font-size: 24px;">🎉 Election Complete & Results Published</h3>
-            <p style="margin: 10px 0 0 0; opacity: 0.9;">Election has ended and results are publicly available.</p>
           </div>
         `;
       } else if (ended && !announced) {
         banner.innerHTML = `
           <div style="background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%); color: white; padding: 25px; border-radius: 12px; text-align: center; margin-bottom: 20px;">
-            <h3 style="margin: 0; font-size: 24px;">🔒 Election Ended</h3>
-            <p style="margin: 10px 0 0 0; opacity: 0.9;">Voting closed. Decrypt votes and verify signature to announce results.</p>
+            <h3 style="margin: 0; font-size: 24px;">🔒 Election Ended - Awaiting Decryption</h3>
           </div>
         `;
       } else {
         banner.innerHTML = `
           <div style="background: linear-gradient(135deg, #3b82f6 0%, #1e40af 100%); color: white; padding: 25px; border-radius: 12px; text-align: center; margin-bottom: 20px;">
             <h3 style="margin: 0; font-size: 24px;">🗳️ Election In Progress</h3>
-            <p style="margin: 10px 0 0 0; opacity: 0.9;">Voting is active. End election when ready.</p>
           </div>
         `;
       }
@@ -244,12 +416,8 @@
     function displayStats(stats) {
       const total_voters = stats.total_voters || 0;
       const total_candidates = stats.total_candidates || 0;
-      const voters_voted = stats.voters_voted || 0;
-      const candidates_voted = stats.candidates_voted || 0;
       const total_votes_cast = stats.total_votes_cast || 0;
       const votes_decrypted = stats.votes_decrypted || 0;
-      const voters_not_voted = stats.voters_not_voted || [];
-      const candidates_not_voted = stats.candidates_not_voted || [];
       
       document.getElementById("statsContent").innerHTML = `
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
@@ -262,16 +430,8 @@
             <div style="font-size: 28px; font-weight: bold; color: #6d28d9;">${total_candidates}</div>
           </div>
           <div style="background: white; padding: 15px; border-radius: 8px; border-left: 4px solid #22c55e;">
-            <div style="color: #64748b; font-size: 14px;">Voters Voted</div>
-            <div style="font-size: 28px; font-weight: bold; color: #15803d;">${voters_voted}</div>
-          </div>
-          <div style="background: white; padding: 15px; border-radius: 8px; border-left: 4px solid #f59e0b;">
-            <div style="color: #64748b; font-size: 14px;">Candidates Voted</div>
-            <div style="font-size: 28px; font-weight: bold; color: #b45309;">${candidates_voted}</div>
-          </div>
-          <div style="background: white; padding: 15px; border-radius: 8px; border-left: 4px solid #ef4444;">
-            <div style="color: #64748b; font-size: 14px;">Total Votes</div>
-            <div style="font-size: 28px; font-weight: bold; color: #991b1b;">${total_votes_cast}</div>
+            <div style="color: #64748b; font-size: 14px;">Votes Cast</div>
+            <div style="font-size: 28px; font-weight: bold; color: #15803d;">${total_votes_cast}</div>
           </div>
           <div style="background: white; padding: 15px; border-radius: 8px; border-left: 4px solid #06b6d4;">
             <div style="color: #64748b; font-size: 14px;">Decrypted</div>
@@ -281,50 +441,58 @@
       `;
     }
 
-    // PHASE 1: End Election
-    document.getElementById("endElectionBtn").addEventListener("click", async () => {
-      const privateKey = document.getElementById("endKeyArea").value.trim();
-      if (!privateKey) {
-        alert("Please paste the digital signature private key");
+    // PHASE 1: End Election Button Handler
+    document.getElementById("endElectionBtn").addEventListener("click", () => {
+      console.log("🔴 End Election button clicked");
+      
+      if (!keysUploaded.signature) {
+        alert("⚠️ EC must upload the digital signature key first!\n\nPlease ask the Election Commissioner to upload keys via the EC Portal.");
         return;
       }
       
-      if (!confirm("🚨 FINAL WARNING 🚨\n\nThis will PERMANENTLY END the election:\n\n✓ All registration CLOSED forever\n✓ All voting CLOSED forever\n✓ Digital signature created\n\n❌ THIS CANNOT BE UNDONE\n\nAre you absolutely sure?")) {
+      if (!confirm("🚨 FINAL WARNING 🚨\n\nThis will PERMANENTLY END the election.\n\n✓ All voting will be closed\n✓ Digital signature will be created\n✓ This action CANNOT be undone\n\nProceed with ending the election?")) {
+        console.log("❌ User cancelled end election");
         return;
       }
+      
+      console.log("✅ User confirmed, showing EC modal for END ELECTION...");
+      
+      // CRITICAL: Set action to 'end-election'
+      showECModal('end-election', 'EC approval required to end election and create digital signature:');
+    });
 
+    async function executeEndElection(signatureKey) {
+      console.log("🚀 executeEndElection called");
+      console.log("🔑 Key length:", signatureKey ? signatureKey.length : 'null');
+      
+      if (!signatureKey) {
+        console.error("❌ No signature key provided!");
+        alert("Error: No signature key retrieved. Please try again.");
+        return;
+      }
+      
       document.getElementById("endElectionOutput").innerHTML = 
-        '<p style="color: #3b82f6;">⏳ Ending election and creating digital signature...</p>';
+        '<p style="color: #3b82f6;">⏳ Ending election and creating digital signature with EC approval...</p>';
 
       try {
-        console.log("🔒 Ending election...");
+        console.log("📡 Sending POST to /admin/end-election");
         
         const res = await fetch(window.API_BASE + "/admin/end-election", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ signature_private_key: privateKey }),
+          body: JSON.stringify({ signature_private_key: signatureKey }),
         });
 
-        console.log("📡 End election response status:", res.status);
-
-        const json = await res.json();
+        console.log("📥 Response status:", res.status);
         
-        console.log("📊 End election response:", json);
+        const json = await res.json();
+        console.log("📦 Response data:", json);
 
         if (res.ok) {
+          console.log("✅ Election ended successfully!");
+          
           document.getElementById("endElectionOutput").innerHTML = `
-            <div style="color: #15803d; font-weight: bold; margin-bottom: 10px;">
-              ✅ ${json.message}
-            </div>
-            <div style="background: white; padding: 15px; border-radius: 8px; font-family: monospace; font-size: 11px; margin-top: 10px;">
-              <strong>Election Hash:</strong><br/>
-              <code style="word-break: break-all; color: #3b82f6;">${json.final_hash}</code><br/><br/>
-              <strong>Digital Signature:</strong><br/>
-              <code style="word-break: break-all; color: #059669;">${json.signature}</code>
-            </div>
-            <p style="margin-top: 15px; color: #15803d; font-weight: bold;">
-              📋 Refreshing page in 3 seconds...
-            </p>
+            <div class="success">✅ ${json.message || 'Election ended successfully with EC-signed digital signature!'}</div>
           `;
           
           confetti({
@@ -336,81 +504,96 @@
           document.getElementById("endElectionBtn").disabled = true;
           
           setTimeout(() => {
+            console.log("🔄 Reloading page...");
             window.location.reload();
           }, 3000);
         } else {
+          console.error("❌ Server returned error:", json);
           document.getElementById("endElectionOutput").innerHTML = 
-            `<p style="color: #dc2626;">❌ ${json.detail || 'Failed to end election'}</p>`;
+            `<div class="error">❌ ${json.detail || 'Failed to end election'}</div>`;
         }
       } catch (error) {
-        console.error("❌ End election error:", error);
+        console.error("❌ Network error:", error);
         document.getElementById("endElectionOutput").innerHTML = 
-          `<p style="color: #dc2626;">❌ Network error: ${error.message}</p>`;
+          `<div class="error">❌ Network error: ${error.message}</div>`;
       }
-    });
+    }
 
-    // PHASE 2: Load and Display Signature
     async function loadSignature() {
       try {
-        console.log("🔐 Loading signature...");
-        
         const res = await fetch(window.API_BASE + "/admin/get-signature");
         
-        if (!res.ok) {
-          console.log("⚠️ No signature found");
-          return;
-        }
+        if (!res.ok) return;
         
         const json = await res.json();
-        
-        console.log("📊 Signature loaded:", json);
 
         if (json.hash && json.signature) {
           document.getElementById("signatureDisplay").innerHTML = `
+            <p style="color: #15803d; margin-bottom: 15px;"><strong>✓ Election digitally signed by EC</strong></p>
             <div style="background: white; padding: 15px; border-radius: 8px; font-family: monospace; font-size: 11px;">
               <strong>Election Hash:</strong><br/>
               <code style="word-break: break-all; color: #3b82f6;">${json.hash}</code><br/><br/>
               <strong>Digital Signature:</strong><br/>
-              <code style="word-break: break-all; color: #059669;">${json.signature}</code>
+              <code style="word-break: break-all; color: #059669;">${json.signature.substring(0, 100)}...</code>
             </div>
-            <p style="margin-top: 15px; color: #15803d;">
-              🔐 This signature secures the election results.
-            </p>
           `;
         }
       } catch (error) {
-        console.error("❌ Failed to load signature:", error);
+        console.error("Failed to load signature:", error);
       }
     }
 
-    // PHASE 3: Decrypt Votes
-    document.getElementById("decryptBtn").addEventListener("click", async () => {
-      const privateKey = document.getElementById("keyArea").value.trim();
-      if (!privateKey) {
-        alert("Please paste the encryption private key");
+    // PHASE 3: Decrypt Button Handler
+    document.getElementById("decryptBtn").addEventListener("click", () => {
+      console.log("🔓 Decrypt button clicked");
+      
+      if (!keysUploaded.encryption) {
+        alert("⚠️ EC must upload the encryption key first!\n\nPlease ask the Election Commissioner to upload keys via the EC Portal.");
         return;
       }
+      
+      if (!confirm("🔓 Request EC approval to decrypt all votes?\n\nThis will reveal the election results.")) {
+        console.log("❌ User cancelled decryption");
+        return;
+      }
+      
+      console.log("✅ User confirmed, showing EC modal for DECRYPT...");
+      
+      // CRITICAL: Set action to 'decrypt'
+      showECModal('decrypt', 'EC approval required to decrypt votes:');
+    });
 
+    async function executeDecryption(encryptionKey) {
+      console.log("🔓 executeDecryption called");
+      console.log("🔑 Key length:", encryptionKey ? encryptionKey.length : 'null');
+      
+      if (!encryptionKey) {
+        console.error("❌ No encryption key provided!");
+        alert("Error: No encryption key retrieved. Please try again.");
+        return;
+      }
+      
       document.getElementById("decryptOutput").innerHTML = 
-        '<p style="color: #3b82f6;">⏳ Decrypting votes...</p>';
+        '<p style="color: #3b82f6;">⏳ Decrypting votes with EC approval...</p>';
 
       try {
-        console.log("🔓 Decrypting votes...");
+        console.log("📡 Sending POST to /admin/decrypt");
         
         const res = await fetch(window.API_BASE + "/admin/decrypt", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ private_key: privateKey }),
+          body: JSON.stringify({ private_key: encryptionKey }),
         });
 
-        console.log("📡 Decrypt response status:", res.status);
-
-        const json = await res.json();
+        console.log("📥 Response status:", res.status);
         
-        console.log("📊 Decrypt response:", json);
+        const json = await res.json();
+        console.log("📦 Response data:", json);
 
         if (res.ok) {
-          let resultHtml = `<div style="color: #15803d; font-weight: bold;">✅ ${json.message}</div>`;
+          console.log("✅ Decryption successful!");
+          
+          let resultHtml = `<div class="success">✅ ${json.message || 'All votes decrypted successfully!'}</div>`;
           resultHtml += '<h4 style="margin-top: 15px;">Decrypted Vote Totals:</h4><ul>';
           json.totals.forEach(item => {
             resultHtml += `<li><strong>${item.name}</strong>: ${item.votes} vote(s)</li>`;
@@ -419,117 +602,66 @@
           
           document.getElementById("decryptOutput").innerHTML = resultHtml;
           
-          // PHASE 4: Show verification section and auto-verify
-          console.log("✅ Showing verification section");
-          document.getElementById("verifySection").style.display = "block";
-          document.getElementById("verificationOutput").innerHTML = 
-            '<p style="color: #3b82f6;">⏳ Verifying digital signature...</p>';
+          confetti({
+            particleCount: 150,
+            spread: 80,
+            origin: { y: 0.6 }
+          });
           
-          // Wait a moment for UI update
           setTimeout(async () => {
-            await verifySignature();
+            console.log("🔄 Reloading stats...");
             await loadStats();
-          }, 500);
+          }, 2000);
           
         } else {
+          console.error("❌ Decryption failed:", json);
           document.getElementById("decryptOutput").innerHTML = 
-            `<p style="color: #dc2626;">❌ ${json.detail || 'Decryption failed'}</p>`;
+            `<div class="error">❌ ${json.detail || 'Decryption failed'}</div>`;
         }
       } catch (error) {
-        console.error("❌ Decrypt error:", error);
+        console.error("❌ Network error:", error);
         document.getElementById("decryptOutput").innerHTML = 
-          `<p style="color: #dc2626;">❌ Network error: ${error.message}</p>`;
-      }
-    });
-
-    // PHASE 4: Verify Signature
-    async function verifySignature() {
-      try {
-        console.log("✅ Verifying signature...");
-        
-        const res = await fetch(window.API_BASE + "/admin/verify-signature");
-        
-        console.log("📡 Verification response status:", res.status);
-        
-        const json = await res.json();
-        
-        console.log("📊 Verification result:", json);
-
-        if (json.verified === true) {
-          console.log("✅ SIGNATURE VERIFIED - Showing announce button");
-          
-          document.getElementById("verificationOutput").innerHTML = `
-            <div style="color: #15803d; font-weight: bold; margin-bottom: 10px; font-size: 18px;">
-              ✅ ${json.message}
-            </div>
-            <div style="background: white; padding: 15px; border-radius: 8px;">
-              <p style="margin: 0; color: #15803d;">
-                ✓ Digital signature is valid<br/>
-                ✓ Hash matches decrypted data<br/>
-                ✓ No tampering detected<br/>
-                ✓ Safe to announce results
-              </p>
-            </div>
-          `;
-          
-          // CRITICAL: Show announce button
-          console.log("🎯 Displaying announce section");
-          document.getElementById("announceSection").style.display = "block";
-          
-        } else {
-          console.log("❌ SIGNATURE VERIFICATION FAILED");
-          
-          document.getElementById("verificationOutput").innerHTML = `
-            <div style="color: #dc2626; font-weight: bold; margin-bottom: 10px; font-size: 18px;">
-              ❌ ${json.message}
-            </div>
-            <div style="background: white; padding: 15px; border-radius: 8px;">
-              <p style="margin: 0; color: #dc2626;">
-                ⚠️ Signature verification failed!<br/>
-                ⚠️ Data may have been tampered with!<br/>
-                ⚠️ DO NOT announce results!
-              </p>
-            </div>
-          `;
-          
-          // Hide announce section
-          document.getElementById("announceSection").style.display = "none";
-        }
-      } catch (error) {
-        console.error("❌ Verification error:", error);
-        document.getElementById("verificationOutput").innerHTML = 
-          `<p style="color: #dc2626;">❌ Verification error: ${error.message}</p>`;
-        
-        // Hide announce section on error
-        document.getElementById("announceSection").style.display = "none";
+          `<div class="error">❌ Network error: ${error.message}</div>`;
       }
     }
 
-    // PHASE 5: Announce Results
+    async function verifySignature() {
+      try {
+        const res = await fetch(window.API_BASE + "/admin/verify-signature");
+        const json = await res.json();
+
+        if (json.verified === true) {
+          document.getElementById("verificationOutput").innerHTML = `
+            <div class="success" style="font-size: 18px;">✅ ${json.message}</div>
+            <p style="color: #0369a1; margin-top: 10px;">The election results are authentic and have not been tampered with.</p>
+          `;
+        } else {
+          document.getElementById("verificationOutput").innerHTML = `
+            <div class="error" style="font-size: 18px;">❌ ${json.message}</div>
+          `;
+          document.getElementById("announceSection").style.display = "none";
+        }
+      } catch (error) {
+        document.getElementById("verificationOutput").innerHTML = 
+          `<div class="error">❌ Verification error: ${error.message}</div>`;
+      }
+    }
+
     document.getElementById("announceBtn").addEventListener("click", async () => {
-      if (!confirm("📢 Are you sure you want to announce the results publicly?\n\nResults will be visible to everyone.\n\nProceed?")) {
+      if (!confirm("📢 Announce results publicly?\n\nResults will be visible to all users.")) {
         return;
       }
 
-      document.getElementById("announceOutput").innerHTML = 
-        '<p style="color: #3b82f6;">⏳ Announcing results...</p>';
-
       try {
-        console.log("📢 Announcing results...");
-        
         const res = await fetch(window.API_BASE + "/admin/announce", {
           method: "POST",
         });
 
-        console.log("📡 Announce response status:", res.status);
-
         const json = await res.json();
-        
-        console.log("📊 Announce response:", json);
 
         if (res.ok) {
           document.getElementById("announceOutput").innerHTML = 
-            `<p style="color: #15803d; font-weight: bold; font-size: 18px;">✅ ${json.message}</p>`;
+            `<div class="success">✅ ${json.message}</div>`;
           
           confetti({
             particleCount: 300,
@@ -537,76 +669,48 @@
             origin: { y: 0.5 }
           });
           
-          document.getElementById("announceBtn").disabled = true;
-          document.getElementById("announceBtn").textContent = "✅ Results Announced";
-          document.getElementById("announceBtn").style.background = "#9ca3af";
-          
           setTimeout(() => {
             window.location.reload();
           }, 2000);
         } else {
           document.getElementById("announceOutput").innerHTML = 
-            `<p style="color: #dc2626;">❌ ${json.detail || 'Announcement failed'}</p>`;
+            `<div class="error">❌ ${json.detail}</div>`;
         }
       } catch (error) {
-        console.error("❌ Announce error:", error);
         document.getElementById("announceOutput").innerHTML = 
-          `<p style="color: #dc2626;">❌ Network error: ${error.message}</p>`;
+          `<div class="error">❌ Network error</div>`;
       }
     });
 
     async function showDetailedResults() {
       try {
-        console.log("📊 Loading detailed results...");
-        
         const res = await fetch(window.API_BASE + "/results");
         const data = await res.json();
         
-        console.log("📊 Results data:", data);
-        
         if (!data.announced || data.results.length === 0) return;
         
-        let html = `
-          <div style="background: white; padding: 20px; border-radius: 12px; margin-top: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
-            <h3 style="color: #1e3a8a; margin-top: 0;">📊 Published Results</h3>
-        `;
+        let html = `<div style="background: white; padding: 20px; border-radius: 12px; margin-top: 20px;">
+          <h3 style="color: #1e3a8a;">📊 Published Results</h3>`;
         
         data.results.forEach((result, index) => {
           const isWinner = index === 0;
-          const medal = isWinner ? '🏆' : (index === 1 ? '🥈' : (index === 2 ? '🥉' : ''));
-          
           html += `
-            <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px; margin: 10px 0; background: ${isWinner ? '#fef3c7' : '#f8fafc'}; border-radius: 8px; border-left: 4px solid ${isWinner ? '#fbbf24' : '#cbd5e1'};">
-              <div style="display: flex; align-items: center; gap: 15px;">
-                <span style="font-size: 24px;">${medal}</span>
-                <img src="${result.symbol}" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;" onerror="this.src='https://via.placeholder.com/40'" />
-                <div>
-                  <div style="font-weight: bold; color: #1e3a8a; font-size: 16px;">${result.name}</div>
-                  <div style="color: #64748b; font-size: 14px;">${result.email}</div>
-                </div>
-              </div>
-              <div style="text-align: right;">
-                <div style="font-size: 24px; font-weight: bold; color: ${isWinner ? '#f59e0b' : '#334155'};">${result.percentage}%</div>
-                <div style="color: #64748b; font-size: 14px;">${result.vote_count} votes</div>
-              </div>
+            <div style="padding: 15px; margin: 10px 0; background: ${isWinner ? '#fef3c7' : '#f8fafc'}; border-radius: 8px;">
+              <strong>${result.name}</strong>: ${result.vote_count} votes (${result.percentage}%)
             </div>
           `;
         });
         
-        html += `
-            <div style="margin-top: 20px; padding: 15px; background: #f1f5f9; border-radius: 8px; text-align: center;">
-              <strong>Total Votes: ${data.total_votes}</strong>
-            </div>
-          </div>
-        `;
-        
+        html += `</div>`;
         document.getElementById("statsContent").innerHTML += html;
       } catch (error) {
-        console.error("❌ Failed to load results:", error);
+        console.error("Failed to load results:", error);
       }
     }
 
-    // Auto-refresh every 30 seconds
+    // Initialize
+    console.log("🚀 Initializing admin dashboard...");
+    loadStats();
     setInterval(loadStats, 30000);
   </script>
 </body>
