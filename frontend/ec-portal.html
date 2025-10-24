@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Election Commissioner Portal</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="config.js"></script>
+</head>
+<body>
+  <div class="container" style="max-width: 700px;">
+    <h2 style="color: #7c2d12;">🔐 Election Commissioner Portal</h2>
+    <p style="text-align: center; color: #6b7280; margin-bottom: 25px;">
+      Secure Key Management System
+    </p>
+    
+    <!-- Login Section -->
+    <div id="loginSection">
+      <div class="instruction-box" style="background: #fee2e2; border-color: #dc2626;">
+        <h4 style="color: #7f1d1d;">⚠️ Authorized Access Only</h4>
+        <p style="color: #7f1d1d;">
+          • This portal is for Election Commissioners only<br/>
+          • You will upload and secure the cryptographic keys<br/>
+          • Keys are encrypted with your password before storage<br/>
+          • Unauthorized access is logged and monitored
+        </p>
+      </div>
+      
+      <form id="ecLoginForm">
+        <label>
+          EC Email Address
+          <input type="email" id="ecEmail" required placeholder="ec@example.com" />
+        </label>
+        
+        <label>
+          EC Password
+          <input type="password" id="ecPassword" required placeholder="Your secure password" />
+        </label>
+        
+        <button type="submit" style="background: linear-gradient(135deg, #7c2d12 0%, #57150d 100%);">
+          Access Key Management
+        </button>
+      </form>
+      
+      <div id="loginStatus"></div>
+    </div>
+
+    <!-- Key Management Section (Hidden until login) -->
+    <div id="keyManagementSection" style="display: none;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h3 style="margin: 0; color: #1e3a8a;">Key Management Dashboard</h3>
+        <a href="#" id="logoutBtn" style="color: #dc2626; font-weight: bold;">Logout</a>
+      </div>
+
+      <!-- Current Status -->
+      <div id="keyStatus" style="background: #f1f5f9; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+        <h4 style="margin-top: 0; color: #1e3a8a;">Current Key Status</h4>
+        <div id="statusContent">Loading...</div>
+      </div>
+
+      <!-- Upload Digital Signature Key -->
+      <div style="background: #fef3c7; padding: 20px; border-radius: 8px; margin-bottom: 20px; border: 2px solid #fbbf24;">
+        <h4 style="color: #92400e; margin-top: 0;">🔏 Digital Signature Private Key</h4>
+        <p style="color: #78350f; margin-bottom: 15px;">
+          This key is used to sign election results and verify integrity.
+        </p>
+        
+        <label style="display: block; margin-bottom: 10px;">
+          Paste Digital Signature Private Key
+          <textarea id="signatureKey" rows="10" 
+                    style="width: 100%; font-family: monospace; font-size: 11px;"
+                    placeholder="-----BEGIN OPENSSH PRIVATE KEY-----&#10;...&#10;-----END OPENSSH PRIVATE KEY-----"></textarea>
+        </label>
+        
+        <button id="uploadSignatureBtn" style="background: #d97706;">
+          Upload & Encrypt Signature Key
+        </button>
+        <div id="signatureStatus" style="margin-top: 10px;"></div>
+      </div>
+
+      <!-- Upload Encryption Key -->
+      <div style="background: #dcfce7; padding: 20px; border-radius: 8px; margin-bottom: 20px; border: 2px solid #22c55e;">
+        <h4 style="color: #15803d; margin-top: 0;">🔓 Vote Encryption Private Key</h4>
+        <p style="color: #166534; margin-bottom: 15px;">
+          This key is used to decrypt votes after the election ends.
+        </p>
+        
+        <label style="display: block; margin-bottom: 10px;">
+          Paste Vote Encryption Private Key
+          <textarea id="encryptionKey" rows="10" 
+                    style="width: 100%; font-family: monospace; font-size: 11px;"
+                    placeholder="-----BEGIN OPENSSH PRIVATE KEY-----&#10;...&#10;-----END OPENSSH PRIVATE KEY-----"></textarea>
+        </label>
+        
+        <button id="uploadEncryptionBtn" style="background: #059669;">
+          Upload & Encrypt Encryption Key
+        </button>
+        <div id="encryptionStatus" style="margin-top: 10px;"></div>
+      </div>
+
+      <!-- Security Notice -->
+      <div class="instruction-box">
+        <h4>🔒 Security Information</h4>
+        <p>
+          • Keys are encrypted with YOUR password before storage<br/>
+          • Only you and authorized admins can decrypt these keys<br/>
+          • Keys are stored securely in the database<br/>
+          • All actions are logged for audit purposes<br/>
+          • Never share your EC password with anyone
+        </p>
+      </div>
+    </div>
+
+    <p style="text-align: center; margin-top: 20px;">
+      <a href="index.html">← Return Home</a>
+    </p>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script>
+    let ecEmail = "";
+    let ecPassword = "";
+    let isLoggedIn = false;
+
+    // EC Login
+    document.getElementById("ecLoginForm").onsubmit = async (e) => {
+      e.preventDefault();
+      
+      const email = document.getElementById("ecEmail").value.trim();
+      const password = document.getElementById("ecPassword").value;
+      
+      document.getElementById("loginStatus").innerHTML = 
+        '<p style="color: #3b82f6;">⏳ Authenticating...</p>';
+      
+      try {
+        const res = await fetch(window.API_BASE + "/ec/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password })
+        });
+        
+        const json = await res.json();
+        
+        if (res.ok) {
+          ecEmail = email;
+          ecPassword = password;
+          isLoggedIn = true;
+          
+          document.getElementById("loginStatus").innerHTML = 
+            '<div class="success">✅ Authentication successful!</div>';
+          
+          // Show key management section
+          setTimeout(() => {
+            document.getElementById("loginSection").style.display = "none";
+            document.getElementById("keyManagementSection").style.display = "block";
+            loadKeyStatus();
+          }, 1000);
+        } else {
+          document.getElementById("loginStatus").innerHTML = 
+            `<div class="error">❌ ${json.detail || 'Authentication failed'}</div>`;
+        }
+      } catch (error) {
+        document.getElementById("loginStatus").innerHTML = 
+          '<div class="error">❌ Network error. Please try again.</div>';
+      }
+    };
+
+    // Logout
+    document.getElementById("logoutBtn").addEventListener("click", (e) => {
+      e.preventDefault();
+      if (confirm("Are you sure you want to logout?")) {
+        isLoggedIn = false;
+        ecEmail = "";
+        ecPassword = "";
+        document.getElementById("loginSection").style.display = "block";
+        document.getElementById("keyManagementSection").style.display = "none";
+        document.getElementById("ecEmail").value = "";
+        document.getElementById("ecPassword").value = "";
+      }
+    });
+
+    // Load key status
+    async function loadKeyStatus() {
+      try {
+        const res = await fetch(window.API_BASE + "/ec/key-status", {
+          headers: {
+            "X-EC-Email": ecEmail,
+            "X-EC-Password": btoa(ecPassword)
+          }
+        });
+        
+        const json = await res.json();
+        
+        if (res.ok) {
+          const signatureUploaded = json.signature_key_uploaded;
+          const encryptionUploaded = json.encryption_key_uploaded;
+          const lastUpdate = json.keys_updated_at;
+          
+          document.getElementById("statusContent").innerHTML = `
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+              <div style="padding: 15px; background: white; border-radius: 8px; border-left: 4px solid ${signatureUploaded ? '#22c55e' : '#dc2626'};">
+                <div style="font-size: 14px; color: #64748b;">Signature Key</div>
+                <div style="font-size: 20px; font-weight: bold; color: ${signatureUploaded ? '#15803d' : '#991b1b'};">
+                  ${signatureUploaded ? '✅ Uploaded' : '❌ Not Uploaded'}
+                </div>
+              </div>
+              <div style="padding: 15px; background: white; border-radius: 8px; border-left: 4px solid ${encryptionUploaded ? '#22c55e' : '#dc2626'};">
+                <div style="font-size: 14px; color: #64748b;">Encryption Key</div>
+                <div style="font-size: 20px; font-weight: bold; color: ${encryptionUploaded ? '#15803d' : '#991b1b'};">
+                  ${encryptionUploaded ? '✅ Uploaded' : '❌ Not Uploaded'}
+                </div>
+              </div>
+            </div>
+            ${lastUpdate ? `<p style="margin-top: 15px; color: #64748b; font-size: 14px;">Last updated: ${new Date(lastUpdate).toLocaleString()}</p>` : ''}
+          `;
+        }
+      } catch (error) {
+        document.getElementById("statusContent").innerHTML = 
+          '<p style="color: #dc2626;">Failed to load status</p>';
+      }
+    }
+
+    // Upload Signature Key
+    document.getElementById("uploadSignatureBtn").onclick = async () => {
+      const keyContent = document.getElementById("signatureKey").value.trim();
+      
+      if (!keyContent) {
+        alert("Please paste the signature private key");
+        return;
+      }
+      
+      if (!keyContent.includes("BEGIN") || !keyContent.includes("PRIVATE KEY")) {
+        alert("Invalid key format. Must be a private key.");
+        return;
+      }
+      
+      if (!confirm("⚠️ Upload Digital Signature Key?\n\nThis key will be encrypted with your password and stored securely.\n\nProceed?")) {
+        return;
+      }
+      
+      document.getElementById("signatureStatus").innerHTML = 
+        '<p style="color: #3b82f6;">⏳ Encrypting and uploading...</p>';
+      
+      try {
+        const res = await fetch(window.API_BASE + "/ec/upload-signature-key", {
+          method: "POST",
+          headers: { 
+            "Content-Type": "application/json",
+            "X-EC-Email": ecEmail,
+            "X-EC-Password": btoa(ecPassword)
+          },
+          body: JSON.stringify({ 
+            private_key: keyContent
+          })
+        });
+        
+        const json = await res.json();
+        
+        if (res.ok) {
+          document.getElementById("signatureStatus").innerHTML = 
+            '<div class="success">✅ Signature key uploaded and encrypted successfully!</div>';
+          document.getElementById("signatureKey").value = "";
+          
+          confetti({
+            particleCount: 100,
+            spread: 70,
+            origin: { y: 0.6 }
+          });
+          
+          loadKeyStatus();
+        } else {
+          document.getElementById("signatureStatus").innerHTML = 
+            `<div class="error">❌ ${json.detail || 'Upload failed'}</div>`;
+        }
+      } catch (error) {
+        document.getElementById("signatureStatus").innerHTML = 
+          '<div class="error">❌ Network error</div>';
+      }
+    };
+
+    // Upload Encryption Key
+    document.getElementById("uploadEncryptionBtn").onclick = async () => {
+      const keyContent = document.getElementById("encryptionKey").value.trim();
+      
+      if (!keyContent) {
+        alert("Please paste the encryption private key");
+        return;
+      }
+      
+      if (!keyContent.includes("BEGIN") || !keyContent.includes("PRIVATE KEY")) {
+        alert("Invalid key format. Must be a private key.");
+        return;
+      }
+      
+      if (!confirm("⚠️ Upload Vote Encryption Key?\n\nThis key will be encrypted with your password and stored securely.\n\nProceed?")) {
+        return;
+      }
+      
+      document.getElementById("encryptionStatus").innerHTML = 
+        '<p style="color: #3b82f6;">⏳ Encrypting and uploading...</p>';
+      
+      try {
+        const res = await fetch(window.API_BASE + "/ec/upload-encryption-key", {
+          method: "POST",
+          headers: { 
+            "Content-Type": "application/json",
+            "X-EC-Email": ecEmail,
+            "X-EC-Password": btoa(ecPassword)
+          },
+          body: JSON.stringify({ 
+            private_key: keyContent
+          })
+        });
+        
+        const json = await res.json();
+        
+        if (res.ok) {
+          document.getElementById("encryptionStatus").innerHTML = 
+            '<div class="success">✅ Encryption key uploaded and encrypted successfully!</div>';
+          document.getElementById("encryptionKey").value = "";
+          
+          confetti({
+            particleCount: 100,
+            spread: 70,
+            origin: { y: 0.6 }
+          });
+          
+          loadKeyStatus();
+        } else {
+          document.getElementById("encryptionStatus").innerHTML = 
+            `<div class="error">❌ ${json.detail || 'Upload failed'}</div>`;
+        }
+      } catch (error) {
+        document.getElementById("encryptionStatus").innerHTML = 
+          '<div class="error">❌ Network error</div>';
+      }
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - Voting System</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="config.js"></script>
+  <script src="session.js"></script>
+  <!-- <script src="security-headers.js"></script> 🔒 ADD THIS LINE -->
+</head>
+<body>
+  <div class="container">
+    <h2>Secure Login</h2>
+    <p style="text-align: center; color: #6b7280; margin-bottom: 25px;">
+      Voter & Candidate Access
+    </p>
+    
+    <div class="instruction-box">
+      <h4>🔐 Login Instructions</h4>
+      <p>
+        • Use the email and password from registration<br/>
+        • Two-factor authentication via OTP required<br/>
+        • Ensure your credentials are kept confidential<br/>
+        • Administrators must use the separate admin portal<br/>
+        • Contact support if you've forgotten your password
+      </p>
+    </div>
+    
+    <form id="loginForm">
+      <label>
+        Email Address
+        <input type="email" id="email" required placeholder="your.email@example.com" />
+      </label>
+      
+      <label>
+        Password
+        <input type="password" id="password" required placeholder="Enter your password" />
+      </label>
+      
+      <button type="submit" id="loginBtn">Send Verification Code</button>
+    </form>
+
+    <div id="loginStatus"></div>
+
+    <!-- OTP input section hidden initially -->
+    <div id="otpStep" style="display:none; margin-top: 20px;">
+      <h3 style="color: #1e3a8a; margin-bottom: 10px;">Enter Verification Code</h3>
+      <p style="color: #6b7280; margin-bottom: 15px;">
+        We've sent a 6-digit code to your email
+      </p>
+      <label>
+        6-Digit Code
+        <input type="text" id="otpCode" maxlength="6" placeholder="123456" 
+               pattern="\d{6}" style="font-size: 24px; text-align: center; letter-spacing: 10px;" />
+      </label>
+      <button id="verifyOtpBtn">Verify & Login</button>
+      <p style="text-align: center; margin-top: 15px;">
+        <a href="#" id="resendOTP">Resend Code</a>
+      </p>
+    </div>
+
+    <p class="text-center mt-20">
+      Forgot password? <a href="passwordreset.html">Reset your password here</a>
+    </p>
+    
+    <p class="text-center mt-20">
+      Don't have an account? <a href="register.html">Register here</a>
+    </p>
+    
+    <p class="text-center" style="margin-top: 10px; font-size: 14px; color: #6b7280;">
+      Election Administrator? <a href="adminlogin.html" style="color: #7c2d12;">Use Admin Portal</a>
+    </p>
+    
+    <p class="text-center" style="margin-top: 15px;">
+      <a href="index.html">← Return Home</a>
+    </p>
+  </div>
+
+  <script>
+    // Store user credentials for OTP verification step
+    let userEmail = "";
+    let userPassword = "";
+    let otpAlreadyRequested = false;
+
+    if (SessionManager.isAuthenticated()) {
+      const session = SessionManager.getSession();
+      SessionManager.redirectToDashboard(session.role);
+    }
+
+    // Step 1: Handle Login and OTP Generation
+    document.getElementById("loginForm").onsubmit = async (e) => {
+      e.preventDefault();
+
+      if (otpAlreadyRequested) {
+        // Prevent duplicate OTP requests
+        return;
+      }
+
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+
+      document.getElementById("loginStatus").innerHTML = 
+        '<p style="color: #3b82f6;">⏳ Verifying credentials...</p>';
+
+      try {
+        const res = await fetch(window.API_BASE + "/auth/generate-otp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        });
+
+        const json = await res.json();
+
+        if (res.ok) {
+          userEmail = email;
+          userPassword = password;
+          otpAlreadyRequested = true;
+
+          // Disable login button to prevent multiple clicks
+          document.getElementById("loginBtn").disabled = true;
+
+          document.getElementById("loginStatus").innerHTML =
+            '<div class="success">✅ Verification code sent to your email!</div>';
+
+          // Show OTP input section
+          document.getElementById("otpStep").style.display = "block";
+          
+          // Focus on OTP input
+          setTimeout(() => {
+            document.getElementById("otpCode").focus();
+          }, 500);
+        } else {
+          document.getElementById("loginStatus").innerHTML =
+            `<div class="error">❌ ${json.detail || "Login failed"}</div>`;
+        }
+      } catch (err) {
+        document.getElementById("loginStatus").innerHTML =
+          "<div class='error'>❌ Network error. Please try again.</div>";
+      }
+    };
+
+    // Resend OTP
+    document.getElementById("resendOTP").onclick = async (e) => {
+      e.preventDefault();
+      
+      if (!userEmail || !userPassword) {
+        alert('Please enter credentials first');
+        return;
+      }
+      
+      try {
+        const res = await fetch(window.API_BASE + "/auth/generate-otp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: userEmail, password: userPassword }),
+        });
+        
+        if (res.ok) {
+          alert('✅ New verification code sent! Check your email.');
+          document.getElementById('otpCode').value = '';
+          document.getElementById('otpCode').focus();
+        } else {
+          alert('❌ Failed to resend code. Please try again.');
+        }
+      } catch (error) {
+        alert('❌ Network error');
+      }
+    };
+
+    // Step 2: Handle OTP Verification
+    document.getElementById("verifyOtpBtn").onclick = async () => {
+      const code = document.getElementById("otpCode").value.trim();
+
+      if (!code || code.length !== 6) {
+        document.getElementById("loginStatus").innerHTML =
+          "<div class='error'>❌ Please enter a valid 6-digit code.</div>";
+        return;
+      }
+
+      document.getElementById("loginStatus").innerHTML = 
+        '<p style="color: #3b82f6;">⏳ Verifying code...</p>';
+
+      try {
+        const res2 = await fetch(window.API_BASE + "/auth/verify-otp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: userEmail, code }),
+        });
+
+        const json2 = await res2.json();
+
+        if (res2.ok && json2.verified) {
+          // OTP verified, user data returned
+          const { role, name } = json2;
+
+          document.getElementById("loginStatus").innerHTML =
+            '<div class="success">✅ Login successful! Redirecting...</div>';
+
+          // Set session
+          SessionManager.setSession(userEmail, role, name);
+          
+          // Redirect to appropriate dashboard
+          setTimeout(() => {
+            SessionManager.redirectToDashboard(role);
+          }, 1000);
+        } else {
+          document.getElementById("loginStatus").innerHTML =
+            `<div class="error">❌ ${json2.detail || "Invalid verification code"}</div>`;
+        }
+      } catch (err) {
+        document.getElementById("loginStatus").innerHTML =
+          "<div class='error'>❌ Network error during verification.</div>";
+      }
+    };
+
+    // Allow Enter key to submit OTP
+    document.getElementById("otpCode").addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById("verifyOtpBtn").click();
+      }
+    });
+  </script>
+</body>
+</html>

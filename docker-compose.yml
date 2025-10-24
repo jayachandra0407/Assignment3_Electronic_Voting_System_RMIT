@@ -1,0 +1,105 @@
+﻿version: '3.8'
+
+services:
+  db:
+    image: mysql:8
+    container_name: voting-db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: votingdb
+      MYSQL_USER: votinguser
+      MYSQL_PASSWORD: votingpass
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "votinguser", "-pvotingpass"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - voting-network
+
+  backend:
+    build: ./backend
+    container_name: voting-backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "mysql+pymysql://votinguser:votingpass@db:3306/votingdb"
+      PUBLIC_KEY_PATH: "/app/app/keys/vote_encryption_pub.key"
+      SIGNATURE_PUBLIC_KEY_PATH: "/app/app/keys/digital_sign_pub.key"
+      ADMIN_USER: "admin@admin.com"
+      ADMIN_PASS: "admin123"
+      GMAIL_SENDER_EMAIL: "otp.aec@gmail.com"
+      GMAIL_APP_PASSWORD: "vzct trdb ifhh mgus"
+      ENVIRONMENT: "production"
+      LOG_LEVEL: "WARNING"
+      # ✅ ENABLE BOTH HTTP AND HTTPS
+      SSL_ENABLED: "true"
+      HTTPS_ENABLED: "true"
+      SSL_CERT_PATH: "/app/ssl/cert.pem"
+      SSL_KEY_PATH: "/app/ssl/key.pem"
+    ports:
+      - "8000:8000"  # ✅ HTTP port (no SSL warnings)
+      - "8080:8080"  # HTTP port (legacy)
+      - "8443:8443"  # HTTPS port (secure)
+    volumes:
+      - ./backend/app:/app/app
+      - ./ssl:/app/ssl
+    restart: unless-stopped
+    command: >
+      sh -c "
+        echo '⏳ Waiting for database to be ready...' &&
+        while ! nc -z db 3306; do
+          sleep 2
+        done &&
+        echo '✅ Database is ready!' &&
+        echo '🌐 Starting backend with HTTP and HTTPS support...' &&
+        python ssl_server.py
+      "
+    networks:
+      - voting-network
+
+  frontend:
+    build: ./frontend
+    container_name: voting-frontend
+    ports:
+      - "3000:3000"  # ✅ HTTP port (no SSL warnings)
+      - "3443:3443"  # HTTPS port (secure)
+    depends_on:
+      - backend
+    environment:
+      # ✅ ENABLE BOTH HTTP AND HTTPS
+      HTTPS_ENABLED: "true"
+      HTTP_PORT: "3000"
+      HTTPS_PORT: "3443"
+    volumes:
+      - ./ssl:/app/ssl
+    restart: unless-stopped
+    networks:
+      - voting-network
+
+  keystore:
+    image: alpine:latest
+    container_name: voting-keystore
+    restart: unless-stopped
+    environment:
+      - KEYSTORE_PASSWORD=ec123
+    volumes:
+      - keystore_data:/secure_keys
+    command: sh -c "echo '🔐 Keystore container running.' && tail -f /dev/null"
+    networks:
+      - voting-network
+
+networks:
+  voting-network:
+    driver: bridge
+
+volumes:
+  db_data:
+  keystore_data:
